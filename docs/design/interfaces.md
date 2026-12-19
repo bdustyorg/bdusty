@@ -275,7 +275,8 @@ the secret with `write_secret(SECRET_RELAY, ...)`.
 ## 5. Topics
 
 `dusty.topics`. Root `dusty/v1`. Names match `NAME_RE = ^[a-z0-9_-]{1,32}$`.
-`RESERVED_NETWORK_NAMES = {"relay", "viewer"}` (they are broker logins).
+`RESERVED_NETWORK_NAMES = {"relay", "viewer", "recorder", "hub"}` (broker logins and the
+server itself).
 
 ```python
 check_network_name(name) -> name     # TopicError if bad or reserved

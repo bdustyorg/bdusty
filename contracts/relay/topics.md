@@ -7,8 +7,8 @@ The rules every station, relay and viewer follows on the broker. Code:
 ## Topics
 
 All topics live under `dusty/v1/`. `<net>` (network) and `<bridge>` are single topic
-levels matching `^[a-z0-9_-]{1,32}$`. `relay` and `viewer` are broker logins, so they
-can never be network names. `<slug>` is a channel or node name, lowercased, with runs
+levels matching `^[a-z0-9_-]{1,32}$`. `relay`, `viewer`, `recorder` and `hub` are
+reserved for the server side, so they can never be network names. `<slug>` is a channel or node name, lowercased, with runs
 of anything outside `[a-z0-9_-]` replaced by `-`, trimmed and cut to 48 characters
 (`#Garden Pi/2` becomes `garden-pi-2`).
 
@@ -32,13 +32,16 @@ receives nothing old when it returns.
 
 One login per network: username = network name, password = a random secret made by
 the relay operator (the join token). The MQTT client id is also the network name, so a
-second station with the same login replaces the first. `viewer` is read-only.
-`relay` is the relay daemon. The reference ACL is [`acl`](acl).
+second station with the same login replaces the first. `relay` is the hub daemon.
+`viewer` is the operator's read-only login and sees every network's messages, so it is
+never handed to members. `recorder` reads uplinks for the message history and nothing
+else. The reference ACL is [`acl`](acl).
 
 Verified against eclipse-mosquitto 2.1.2:
 
-- `pattern` lines apply to every login, including `viewer`; `deny` entries win over
-  every grant. That is why the reference ACL denies `viewer` its own `%u` topics.
+- `pattern` lines apply to every login, including `viewer` and `recorder`; `deny`
+  entries win over every grant. That is why the reference ACL denies those two their
+  own `%u` topics.
 - Subscribing to any filter succeeds; each delivered message (live or retained) is
   checked for read access on its concrete topic.
 - A publish the ACL refuses is dropped silently (MQTT 3.1.1 still acknowledges it).

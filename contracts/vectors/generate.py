@@ -247,7 +247,7 @@ def relay_topics():
             {"kind": "down_bridge", "network": "bravo", "name": "friends", "topic": "dusty/v1/down/bravo/bridge/friends"},
             {"kind": "notice", "network": "bravo", "name": "", "topic": "dusty/v1/notice/bravo"},
         ],
-        "bad_network_names": ["Alpha", "a/b", "+", "#", "", "a" * 33, "relay", "viewer", "al pha", "ä"],
+        "bad_network_names": ["Alpha", "a/b", "+", "#", "", "a" * 33, "relay", "viewer", "recorder", "hub", "al pha", "ä"],
         "good_network_names": ["alpha", "a", "a" * 32, "net-1", "under_score", "0"],
         "parse_invalid": ["dusty/v1/up/alpha/bridge/Friends", "dusty/v2/status/alpha",
                           "dusty/v1/up/viewer/bridge/x", "dusty/v1/status/alpha/x", "dusty/v1/up/alpha",

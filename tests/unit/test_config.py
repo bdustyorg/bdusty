@@ -36,6 +36,8 @@ def test_defaults_minimal():
     ("", "missing 'network'"),
     ('network = "Alpha"', "network"),
     ('network = "viewer"', "reserved"),
+    ('network = "recorder"', "reserved"),
+    ('network = "hub"', "reserved"),
     ('network = "alpha"\nextra = 1', "unknown top-level key"),
     ('network = "alpha"\n[relay]\nhots = "x"', "unknown key 'hots'"),
     ('network = "alpha"\n[relay]\nport = "443"', "expected int"),

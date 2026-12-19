@@ -8,7 +8,7 @@
 
 # Your network's public name: lowercase letters, digits, '-' or '_', at most 32.
 # It is shown to the other meshes ("[alpha] Bob: hi"), so use a pseudonym.
-# "relay" and "viewer" are reserved.
+# "relay", "viewer", "recorder" and "hub" are reserved.
 network = "alpha"
 
 [station]

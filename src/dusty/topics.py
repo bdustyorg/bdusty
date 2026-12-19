@@ -8,8 +8,8 @@
     dusty/v1/notice/<net>                 relay -> station: Notice
 
 Network and bridge names are single topic levels matching ``^[a-z0-9_-]{1,32}$``.
-``relay`` and ``viewer`` are logins on the broker, so they are reserved and can
-never be network names.
+``relay``, ``viewer`` and ``recorder`` are logins on the broker and ``hub`` is the
+server, so they are reserved and can never be network names.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ ROOT = "dusty/v1"
 
 NAME_PATTERN = r"[a-z0-9_-]{1,32}"
 NAME_RE = re.compile(rf"\A{NAME_PATTERN}\Z")
-RESERVED_NETWORK_NAMES = frozenset({"relay", "viewer"})
+RESERVED_NETWORK_NAMES = frozenset({"relay", "viewer", "recorder", "hub"})
 
 # Kinds returned by parse().
 STATUS = "status"
@@ -50,10 +50,10 @@ def check_name(name: str, what: str = "name") -> str:
 
 
 def check_network_name(name: str) -> str:
-    """A network name: one topic level, not a reserved broker login."""
+    """A network name: one topic level, not one of the reserved names."""
     check_name(name, "network name")
     if name in RESERVED_NETWORK_NAMES:
-        raise TopicError(f"network name {name!r} is reserved (it is a broker login)")
+        raise TopicError(f"network name {name!r} is reserved (the hub uses it)")
     return name
 
 

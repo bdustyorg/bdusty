@@ -96,7 +96,7 @@ asks for them:
 - **The network name** (`alpha` here): lowercase letters, digits, `-` or `_`, at most
   32 characters. **It is public.** Other meshes see it in front of every message from
   yours, and it appears on the relay's status page. Use a made-up name, not your
-  surname or your town. `relay` and `viewer` are reserved.
+  surname or your town. `relay`, `viewer`, `recorder` and `hub` are reserved.
 - **The serial port**: the base radio's `/dev/serial/by-id/` path. dusty lists the
   ports it finds, by name only, and never picks one for you.
 
