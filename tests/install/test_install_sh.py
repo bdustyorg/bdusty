@@ -127,6 +127,14 @@ def test_needs_curl_or_wget(sandbox):
     assert "curl or wget is needed" in r.stderr
 
 
+def test_curl_download_failure_reports_download_error(sandbox):
+    _exe(sandbox["fakebin"] / "curl", 'echo "curl: (6) could not resolve" >&2; exit 6\n')
+    r, _ = sandbox["run"](uv_on_path=False)
+    assert r.returncode != 0
+    assert "could not download the uv installer" in r.stderr
+    assert "uv was installed" not in r.stderr
+
+
 def test_needs_git_for_the_github_source(sandbox):
     (sandbox["fakebin"] / "git").unlink()
     r, calls = sandbox["run"](uv_on_path=False)

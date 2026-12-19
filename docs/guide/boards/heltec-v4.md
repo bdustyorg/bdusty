@@ -88,7 +88,7 @@ Web Serial).
 ## First settings
 
 ```sh
-dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name BaseStation --preset us
+dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name BaseStation --preset us --wait 60
 ```
 
 This sets:

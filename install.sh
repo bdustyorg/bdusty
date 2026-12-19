@@ -38,9 +38,16 @@ main() {
 
     if ! uv=$(find_uv); then
         say "installing uv (astral.sh/uv)"
-        if command -v curl >/dev/null 2>&1; then curl -LsSf https://astral.sh/uv/install.sh | sh
-        elif command -v wget >/dev/null 2>&1; then wget -qO- https://astral.sh/uv/install.sh | sh
-        else die "curl or wget is needed to install uv"; fi
+        if command -v curl >/dev/null 2>&1; then
+            uv_script=$(curl -LsSf https://astral.sh/uv/install.sh) ||
+                die "could not download the uv installer (curl failed)"
+        elif command -v wget >/dev/null 2>&1; then
+            uv_script=$(wget -nv -O- https://astral.sh/uv/install.sh) ||
+                die "could not download the uv installer (wget failed)"
+        else
+            die "curl or wget is needed to install uv"
+        fi
+        printf '%s\n' "$uv_script" | sh || die "the uv installer failed"
         uv=$(find_uv) || die "uv was installed but can't be found; open a new terminal and run this again"
     fi
 

@@ -119,6 +119,7 @@ class Station:
         self.stopped = asyncio.Event()
         self._stop_requested = False
         self._queue: asyncio.Queue | None = None
+        self._tx_queue: asyncio.Queue[Transmit] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._tasks: set[asyncio.Task] = set()
         self._radio_started = False
@@ -132,11 +133,17 @@ class Station:
         """Run until ``stop`` is set or :meth:`stop` is called."""
         self._loop = asyncio.get_running_loop()
         self._queue = asyncio.Queue()
+        self._tx_queue = asyncio.Queue()
         if stop is not None:
             self._spawn(self._watch(stop))
         try:
+            if self._stop_requested:
+                return
             await self._start_bus()
+            if self._stop_requested:
+                return
             self._spawn(self._radio_keeper())
+            self._spawn(self._tx_worker())
             await self._main()
         finally:
             await self._shutdown()
@@ -306,6 +313,8 @@ class Station:
             return out
         if kind == "readings":
             return self.core.on_readings(item[1], item[2])
+        if kind == "sent":
+            return self.core.on_sent(item[1], item[2])
         return []
 
     async def _execute(self, actions: list[Action]) -> None:
@@ -319,17 +328,27 @@ class Station:
                 if not ok:
                     self.core.on_publish_failed(a)
             elif isinstance(a, Transmit):
-                try:
-                    result = await asyncio.wait_for(self.radio.send_channel(a.channel, a.text),
-                                                    self.send_timeout_s)
-                except asyncio.TimeoutError:
-                    result = SendResult(False, REASON_TIMEOUT)
-                except Exception:  # noqa: BLE001
-                    log.exception("send_channel failed")
-                    result = SendResult(False, REASON_RADIO_ERROR)
-                await self._execute(self.core.on_sent(a, result))
+                if self._tx_queue is not None:
+                    self._tx_queue.put_nowait(a)
             elif isinstance(a, RequestReadings):
                 self._spawn(self._poll(a))
+
+    async def _tx_worker(self) -> None:
+        """Serialize radio transmits without stalling the main event loop."""
+        assert self._tx_queue is not None
+        while not self._stop_requested:
+            a = await self._tx_queue.get()
+            try:
+                result = await asyncio.wait_for(self.radio.send_channel(a.channel, a.text),
+                                                self.send_timeout_s)
+            except asyncio.TimeoutError:
+                result = SendResult(False, REASON_TIMEOUT)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001
+                log.exception("send_channel failed")
+                result = SendResult(False, REASON_RADIO_ERROR)
+            self._post(("sent", a, result))
 
     async def _poll(self, a: RequestReadings) -> None:
         password = self.secret(a.password_env) if a.password_env else ""

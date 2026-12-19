@@ -41,7 +41,7 @@ STATUS_STATES = ("online", "offline")
 RADIO_STATES = ("up", "down", "unknown")
 NOTICE_KINDS = ("rate_limited", "overlap", "rejected", "info")
 
-_HEX16 = re.compile(r"^[0-9a-f]{16}$")
+_HEX16 = re.compile(r"\A[0-9a-f]{16}\Z")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -182,6 +182,11 @@ def _load(data: str | bytes | dict) -> dict:
             data = bytes(data).decode("utf-8")
         except UnicodeDecodeError:
             raise WireError("payload is not UTF-8") from None
+    elif isinstance(data, str):
+        if _utf8_len(data, "payload") > MAX_PAYLOAD_BYTES:
+            raise WireError("payload larger than 1024 bytes")
+    else:
+        raise WireError("payload must be bytes, string, or object")
     try:
         d = json.loads(data)
     except ValueError:

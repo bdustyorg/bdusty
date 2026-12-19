@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import stat
+import tempfile
 import tomllib
 from dataclasses import MISSING, dataclass, field, fields
 from pathlib import Path
@@ -371,8 +372,33 @@ def to_toml(cfg: StationConfig) -> str:
 
 # --- secrets -------------------------------------------------------------------------
 
+def _strip_matching_quotes(v: str) -> str:
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+        return v[1:-1]
+    return v
+
+
+def _atomic_write_private(path: Path, text: str) -> None:
+    """Write ``text`` to ``path`` atomically with mode 0600 inside a 0700 dir."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+
+
 def read_secrets_file(path: str | Path | None = None) -> dict[str, str]:
-    """KEY=value lines; ``#`` comments; quotes around the value are removed. Missing file -> {}."""
+    """KEY=value lines; ``#`` comments; matching outer quotes are removed. Missing file -> {}."""
     p = Path(path) if path else secrets_path()
     out: dict[str, str] = {}
     try:
@@ -384,7 +410,7 @@ def read_secrets_file(path: str | Path | None = None) -> dict[str, str]:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        out[key.strip()] = value.strip().strip('"').strip("'")
+        out[key.strip()] = _strip_matching_quotes(value.strip())
     return out
 
 
@@ -396,19 +422,15 @@ def get_secret(name: str, path: str | Path | None = None) -> str:
 
 
 def write_secret(name: str, value: str, path: str | Path | None = None) -> Path:
-    """Set ``name=value`` in secrets.env (created 0600, other lines kept)."""
+    """Set ``name=value`` in secrets.env (atomic, mode 0600, other lines kept)."""
     if not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
         raise ValueError("secret names are UPPER_SNAKE_CASE")
-    if "\n" in value:
+    if "\n" in value or "\r" in value:
         raise ValueError("secret values are one line")
     p = Path(path) if path else secrets_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
     lines = p.read_text().splitlines() if p.exists() else []
     lines = [ln for ln in lines if ln.partition("=")[0].strip() != name] + [f"{name}={value}"]
-    fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as fh:
-        fh.write("\n".join(lines) + "\n")
-    os.chmod(p, 0o600)
+    _atomic_write_private(p, "\n".join(lines) + "\n")
     return p
 
 
@@ -431,16 +453,15 @@ def delete_secret(name: str, path: str | Path | None = None) -> bool:
     kept = [ln for ln in lines if ln.partition("=")[0].strip() != name]
     if len(kept) == len(lines):
         return False
-    p.write_text("\n".join(kept) + ("\n" if kept else ""))
-    os.chmod(p, 0o600)
+    _atomic_write_private(p, "\n".join(kept) + ("\n" if kept else ""))
     return True
 
 
 # --- join token -------------------------------------------------------------------------
 
 TOKEN_PREFIX = "dusty1"
-_TOKEN_SECRET = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
-_TOKEN_HOST = re.compile(r"^[A-Za-z0-9.-]{1,253}$")
+_TOKEN_SECRET = re.compile(r"\A[A-Za-z0-9_-]{16,128}\Z")
+_TOKEN_HOST = re.compile(r"\A[A-Za-z0-9.-]{1,253}\Z")
 
 
 @dataclass(frozen=True)

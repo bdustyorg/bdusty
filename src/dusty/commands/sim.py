@@ -205,7 +205,10 @@ def run_up(args) -> int:
 def run_say(args) -> int:
     from dusty.sim import control
 
-    path = control.socket_path(args.network)
+    try:
+        path = control.socket_path(args.network)
+    except control.ControlError as e:
+        return _err(str(e), 2)
     req = {"cmd": "say", "text": args.text, "sender": args.sender}
     if args.channel:
         req["channel"] = args.channel
@@ -226,7 +229,10 @@ def run_down(args) -> int:
 
     from dusty.sim import control
 
-    paths = [control.socket_path(args.network)] if args.network else control.running_sockets()
+    try:
+        paths = [control.socket_path(args.network)] if args.network else control.running_sockets()
+    except control.ControlError as e:
+        return _err(str(e), 2)
     if not paths:
         print("No `dusty sim up` is running here.")
         return 0

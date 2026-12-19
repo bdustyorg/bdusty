@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from .. import config as _config
+from .. import topics as _topics
 
 PROTOCOL_VERSION = 1
 MAX_MESSAGE_BYTES = 64 * 1024
@@ -44,6 +45,10 @@ def sim_dir() -> Path:
 
 
 def socket_path(network: str) -> Path:
+    try:
+        _topics.check_network_name(network)
+    except _topics.TopicError as e:
+        raise ControlError(str(e)) from None
     return sim_dir() / f"{network}{SOCKET_SUFFIX}"
 
 

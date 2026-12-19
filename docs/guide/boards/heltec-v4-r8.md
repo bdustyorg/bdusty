@@ -19,7 +19,7 @@ Follow the [Heltec V4 page](heltec-v4.md) with `--board heltec-v4-r8`:
 
 ```sh
 dusty radio flash --board heltec-v4-r8 --role companion-usb --port /dev/serial/by-id/usb-EXAMPLE-if00
-dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name BaseStation --preset us --channel dusty
+dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name BaseStation --preset us --channel dusty --wait 60
 ```
 
 The power, ModemManager and watchdog-reset notes on that page apply unchanged.

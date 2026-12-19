@@ -213,7 +213,13 @@ def _read_secret(arg: str | None) -> bytes | None:
     from ..radiosetup.companion import parse_channel_secret
     if arg is None:
         return None
-    text = sys.stdin.readline() if arg == "-" else arg
+    if arg == "-":
+        if sys.stdin.isatty():
+            text = getpass.getpass("Channel secret (input hidden): ")
+        else:
+            text = sys.stdin.readline()
+    else:
+        text = arg
     return parse_channel_secret(text)
 
 
@@ -254,8 +260,7 @@ def config_result(args: argparse.Namespace) -> tuple[int, dict | None]:
     try:
         res = CFG.configure_radio(args.port, name=args.name, preset=preset, kind=args.role,
                                   channel=channel, channel_secret=secret, tx_power=args.tx_power,
-                                  admin_password=password, reboot=not args.no_reboot,
-                                  connect=(lambda p: C.connect(p, wait=wait)) if wait else None)
+                                  admin_password=password, reboot=not args.no_reboot, wait=wait)
     except Exception as e:  # noqa: BLE001 - radio, console and serial errors alike
         _err(f"{type(e).__name__}: {e}")
         return 1, None

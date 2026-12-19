@@ -187,7 +187,7 @@ def load_radio_config(path: str | Path | None = None) -> dict:
 
 def protected_ports(env: dict | None = None, config_path: str | Path | None = None) -> list[str]:
     env = os.environ if env is None else env
-    out = [x for x in env.get(PROTECTED_ENV, "").split(":") if x.strip()]
+    out = [x.strip() for x in env.get(PROTECTED_ENV, "").split(":") if x.strip()]
     out += load_radio_config(config_path).get("protected_ports", [])
     return out
 

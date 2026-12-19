@@ -82,7 +82,7 @@ option.
 For a handheld, set the name and radio settings over USB before you pair it:
 
 ```sh
-dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Hiker1 --preset us --channel dusty
+dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Hiker1 --preset us --channel dusty --wait 60
 ```
 
 Then pair it with the MeshCore app on your phone. The MeshCore FAQ gives the default

@@ -30,3 +30,19 @@ def test_bridge_names_may_be_reserved_words():
                                   ("a/#/b", False), ("a+/b", False), ("", False)])
 def test_filter_validation(f, ok):
     assert topics.is_valid_filter(f) is ok
+
+
+def test_trailing_newline_rejected():
+    for bad in ("alpha\n", "relay\n", "viewer\n"):
+        with pytest.raises(topics.TopicError):
+            topics.check_name(bad)
+        with pytest.raises(topics.TopicError):
+            topics.check_network_name(bad)
+    for bad_topic in (
+        "dusty/v1/status/alpha\n",
+        "dusty/v1/up/alpha/bridge/friends\n",
+        "dusty/v1/notice/alpha\n",
+    ):
+        with pytest.raises(topics.TopicError):
+            topics.parse(bad_topic)
+        assert not topics.station_may_publish("alpha", bad_topic)

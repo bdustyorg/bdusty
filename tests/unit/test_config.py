@@ -133,3 +133,27 @@ def test_module_scoped_fixtures_are_isolated_too(module_scoped_config_dir):
     real = Path.home() / ".config" / "dusty"
     assert module_scoped_config_dir != real and real not in module_scoped_config_dir.parents
     assert os.environ.get("DUSTY_NO_PLUGINS") == "1"
+
+
+def test_secrets_atomic_cr_rejection_and_quote_preservation(tmp_path):
+    p = tmp_path / "cfg" / "secrets.env"
+    with pytest.raises(ValueError, match="one line"):
+        config.write_secret("DUSTY_RELAY_SECRET", "abc\rDEF=1", p)
+    config.write_secret("SENSOR_PW", 'my"pass', p)
+    assert (p.stat().st_mode & 0o777) == 0o600
+    assert (p.parent.stat().st_mode & 0o777) == 0o700
+    assert config.read_secrets_file(p)["SENSOR_PW"] == 'my"pass'
+    config.write_secret("QUOTED_PW", '"wrapped"', p)
+    assert config.read_secrets_file(p)["QUOTED_PW"] == "wrapped"
+    assert config.delete_secret("QUOTED_PW", p) is True
+    assert (p.stat().st_mode & 0o777) == 0o600
+    assert config.read_secrets_file(p) == {"SENSOR_PW": 'my"pass'}
+
+
+def test_config_and_token_reject_trailing_newline():
+    with pytest.raises(config.ConfigError):
+        config.from_dict({"network": "alpha\n"})
+    with pytest.raises(config.ConfigError):
+        config.parse_join_token("dusty1:hub.example.org:alpha:" + "a" * 20 + "\n\x00")
+    assert not config._TOKEN_HOST.match("hub.example.org\n")
+    assert not config._TOKEN_SECRET.match("a" * 20 + "\n")

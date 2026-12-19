@@ -283,3 +283,55 @@ def test_cli_ask_mode_runs_doctor_first_and_stops_on_fail(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda *a: pytest.fail("asked a question"))
     assert cli.main(["setup"]) == 1
     assert "Fix the FAIL lines above" in capsys.readouterr().out
+
+
+def test_nrf52_flash_does_not_warn_erase_and_repeater_config_waits():
+    cat = load_catalog()
+    radios = W.complete([W.RadioSpec("heltec-t114", "companion-ble", "/dev/serial/by-id/usb-A"),
+                         W.RadioSpec("rak4631", "repeater", "/dev/serial/by-id/usb-B")], cat)
+    steps = W.build_steps(radios, cat=cat)
+    flashes = [s for s in steps if s.key == "flash"]
+    assert all(not s.erases for s in flashes)
+    rep_cfg = [s for s in steps if s.key == "config" and "repeater" in s.argv][0]
+    assert rep_cfg.argv[rep_cfg.argv.index("--wait") + 1] == "60"
+    r = Recorder(answers=["y"] * 20)
+    prompts = []
+    run = r.runner(yes=False)
+    ask = run.ask
+    run.ask = lambda q: prompts.append(q) or ask(q)
+    assert W.run_steps(steps, run) == 0
+    assert not any("erases the radio" in q for q in prompts)
+
+
+def test_read_channel_secret_uses_getpass_on_tty(monkeypatch):
+    from dusty.commands import radio as radio_cmd
+
+    secret = "0123456789abcdef" * 2
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("getpass.getpass", lambda prompt: secret)
+    assert radio_cmd._read_secret("-") == bytes.fromhex(secret)
+
+
+def test_configure_repeater_honors_wait(monkeypatch):
+    from dusty.radiosetup import configure as CFG
+    from dusty.radiosetup import console as K
+    from dusty.radiosetup.presets import get_preset
+
+    attempts = []
+
+    class FakeCon:
+        class link:
+            @staticmethod
+            def close():
+                pass
+
+        def probe(self):
+            attempts.append(1)
+            return None if len(attempts) < 2 else "v1.19.0"
+
+    monkeypatch.setattr(CFG.time, "sleep", lambda _: None)
+    monkeypatch.setattr(K, "configure",
+                        lambda con, **k: K.ConsoleResult(firmware="v1.19.0", done=["ok"], warnings=[]))
+    res = CFG.configure_radio("/dev/fake", name="Rep1", preset=get_preset("us"),
+                              kind="repeater", wait=10.0, open_console=lambda p: FakeCon())
+    assert res["kind"] == "repeater" and len(attempts) == 2

@@ -386,3 +386,76 @@ def test_bridge_ports_lower_rts_then_dtr_after_every_open(monkeypatch):
     cx = M._bridge_connection(PORT, 115200, 0.1)
     cx.MCSerialClientProtocol(cx).connection_made(Transport())
     assert order[-2:] == [("rts", False), ("dtr", False)]
+
+
+def test_request_readings_does_not_block_send_channel():
+    async def go():
+        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        mc.contacts = {"GardenSensor": {"adv_name": "GardenSensor"}}
+        gate = asyncio.Event()
+        started_req = asyncio.Event()
+
+        async def slow_telemetry(contact):
+            started_req.set()
+            await gate.wait()
+            return [{"channel": 1, "type": "temperature", "value": 20.0}]
+
+        mc.commands.req_telemetry_sync = slow_telemetry
+        radio, _, _ = await started(mc)
+        poll_task = asyncio.create_task(radio.request_readings("GardenSensor"))
+        await asyncio.wait_for(started_req.wait(), 2)
+        res = await asyncio.wait_for(radio.send_channel("dusty", "hello"), 1)
+        assert res.ok
+        gate.set()
+        reading = await asyncio.wait_for(poll_task, 2)
+        assert reading is not None and reading.node == "GardenSensor"
+        await radio.stop()
+
+    run(go())
+
+
+def test_probe_restart_calls_appstart_and_reconnect_resets_missed():
+    async def go():
+        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        radio, _, _ = await started(mc)
+        assert await radio.probe() is True
+        mc.uptime = 5                               # restarted over open port
+        assert await radio.probe() is True
+        assert any(c[0] == "appstart" for c in mc.calls)
+        mc.uptime = None
+        assert await radio.probe() is False
+        assert await radio.probe() is False
+        assert not radio.connected
+        await mc.emit(EventType.CONNECTED, {"reconnected": True})
+        assert radio.connected                      # _missed reset immediately on reconnect
+        await radio.stop()
+
+    run(go())
+
+
+def test_load_channels_preserves_existing_on_timeout():
+    async def go():
+        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        radio, _, _ = await started(mc)
+        assert [c.name for c in await radio.channels()] == ["Public", "dusty"]
+        mc.slots = {}
+
+        async def fail_get_channel(idx):
+            return Event(EventType.ERROR, {"reason": "timeout"})
+
+        mc.commands.get_channel = fail_get_channel
+        await radio._load_channels()
+        assert [c.name for c in await radio.channels()] == ["Public", "dusty"]
+        await radio.stop()
+
+    run(go())
+
+
+def test_start_refuses_protected_port(monkeypatch):
+    import dusty.radio.meshcore as M
+    from dusty.radiosetup import ports as P
+
+    monkeypatch.setattr(P, "protected_ports", lambda: [PORT])
+    radio = M.MeshcoreRadio(PORT)
+    with pytest.raises(M.RadioUnavailable, match="protected port"):
+        run(radio.start(lambda ev: asyncio.sleep(0)))

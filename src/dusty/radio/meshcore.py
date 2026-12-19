@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from typing import Any, Awaitable, Callable
 
@@ -135,6 +136,7 @@ class MeshcoreRadio:
         self._opened = False                  # True when start() opened the port itself
         self._lock: asyncio.Lock | None = None
         self._tasks: set[asyncio.Task] = set()
+        self._reload_task: asyncio.Task | None = None
         self._uptime: int | None = None       # companion uptime at the last probe
         self._missed = 0                      # probes in a row without an answer
 
@@ -144,6 +146,8 @@ class MeshcoreRadio:
 
         self._lock = asyncio.Lock()
         if self.mc is None:
+            if self._factory is open_serial:
+                self._check_port_safety()
             try:
                 mc = await self._factory(self.serial_port, baudrate=self.baudrate, auto_reconnect=True,
                                          max_reconnect_attempts=RECONNECT_ATTEMPTS,
@@ -171,11 +175,30 @@ class MeshcoreRadio:
         self._started = True
         log.info("MeshCore companion ready; channels %s", [(c.idx, c.name) for c in self._channels])
 
+    def _check_port_safety(self) -> None:
+        """Never open a protected or busy serial port, even on hot-plug or retry."""
+        from ..radiosetup import ports as P
+
+        try:
+            if P.is_protected(self.serial_port, P.protected_ports()):
+                raise RadioUnavailable(f"refusing to open protected port {self.serial_port}")
+        except P.PortConfigError as e:
+            raise RadioUnavailable(f"cannot read protected_ports config: {e}") from e
+        if os.path.exists(self.serial_port):
+            use = P.port_use(self.serial_port)
+            if use.in_use:
+                who = ", ".join(use.holders) or "another process"
+                raise RadioUnavailable(f"refusing to open {self.serial_port}: in use by {who}")
+
     async def stop(self) -> None:
         """Unsubscribe and disconnect. Safe to call twice or before start()."""
         self._started = False
-        for t in list(self._tasks):
+        tasks = list(self._tasks)
+        for t in tasks:
             t.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self._reload_task = None
         mc = self.mc
         subs, self._subs = self._subs, []
         if mc is None:
@@ -236,23 +259,27 @@ class MeshcoreRadio:
 
         if not self._started or self.mc is None or self._lock is None:
             return None
+        mc = self.mc
         async with self._lock:
-            try:
-                await self.mc.ensure_contacts()
-                contact = self.mc.get_contact_by_name(node)
-                if contact is None:
-                    log.warning("sensor node %r is not in the radio's contacts", node)
+            await mc.ensure_contacts()
+            contact = mc.get_contact_by_name(node)
+        if contact is None:
+            log.warning("sensor node %r is not in the radio's contacts", node)
+            return None
+        # Do not hold self._lock across multi-second over-the-air waits: meshcore
+        # serializes mesh requests internally, and holding _lock starves channel sends
+        # and health probes.
+        try:
+            if password:
+                login = await asyncio.wait_for(mc.commands.send_login_sync(contact, password),
+                                               self.readings_timeout)
+                if login is None or login.type != EventType.LOGIN_SUCCESS:
+                    log.warning("login to sensor node %r failed", node)
                     return None
-                if password:
-                    login = await asyncio.wait_for(self.mc.commands.send_login_sync(contact, password),
-                                                   self.readings_timeout)
-                    if login is None or login.type != EventType.LOGIN_SUCCESS:
-                        log.warning("login to sensor node %r failed", node)
-                        return None
-                lpp = await asyncio.wait_for(self.mc.commands.req_telemetry_sync(contact),
-                                             self.readings_timeout)
-            except asyncio.TimeoutError:
-                return None
+            lpp = await asyncio.wait_for(mc.commands.req_telemetry_sync(contact),
+                                         self.readings_timeout)
+        except asyncio.TimeoutError:
+            return None
         if not lpp:
             return None
         return TelemetryReading(node, [r for r in lpp if isinstance(r, dict)], self.clock())
@@ -295,8 +322,12 @@ class MeshcoreRadio:
             restarted = self._uptime is not None and up < self._uptime
             self._uptime = up
             if restarted:
-                log.warning("MeshCore companion restarted (up %d s); setting its clock and "
-                            "reading its channels again", up)
+                log.warning("MeshCore companion restarted (up %d s); re-initialising session, "
+                            "setting its clock and reading its channels again", up)
+                try:
+                    await self.mc.commands.send_appstart()
+                except Exception:  # noqa: BLE001
+                    log.debug("send_appstart after companion restart failed", exc_info=True)
                 await self._load_device_info()
                 await self._load_channels()
             return True
@@ -323,10 +354,13 @@ class MeshcoreRadio:
             pass
 
     async def _load_channels(self) -> None:
-        """Probe channel slots 0..max_channels-1; keep the named ones, in slot order."""
+        """Probe channel slots 0..max_channels-1; keep the named ones, in slot order.
+        Preserves prior slot entries when a transient serial timeout prevents probing."""
         from meshcore import EventType
 
+        prev = {c.idx: c for c in self._channels}
         found: list[ChannelInfo] = []
+        any_ok = False
         for idx in range(self.max_channels):
             try:
                 ev = await self.mc.commands.get_channel(idx)
@@ -334,12 +368,16 @@ class MeshcoreRadio:
                 ev = None
             if ev is None or ev.type != EventType.CHANNEL_INFO:
                 if self.max_channels_known:
+                    if idx in prev:
+                        found.append(prev[idx])
                     continue        # one slot failed; keep probing the known range
                 break               # unknown range: the first error marks its end
+            any_ok = True
             name = str((ev.payload or {}).get("channel_name") or "").strip()
             if name:
                 found.append(ChannelInfo(idx, name))
-        self._channels = found
+        if any_ok or not self._channels:
+            self._channels = found
 
     async def _sent_count(self) -> int | None:
         from meshcore import EventType
@@ -369,13 +407,15 @@ class MeshcoreRadio:
                              path_len=path_len, heard_at=self.clock(),
                              snr=_num(p.get("SNR")), rssi=_num(p.get("RSSI")))
         if ch is None:
-            self._spawn(self._reload_channels())   # a slot set up while we run
+            self._spawn_reload()   # a slot set up while we run
         await self._on_event(msg)
 
     async def _on_connected(self, ev) -> None:
         if (ev.payload or {}).get("reconnected"):
             log.info("MeshCore companion reconnected")
-            self._spawn(self._reload_channels())
+            self._missed = 0
+            self._uptime = None
+            self._spawn_reload()
 
     async def _on_disconnected(self, ev) -> None:
         log.warning("MeshCore companion disconnected: %s", (ev.payload or {}).get("reason", ""))
@@ -387,10 +427,24 @@ class MeshcoreRadio:
             await self._load_device_info()
             await self._load_channels()
 
-    def _spawn(self, coro) -> None:
+    def _spawn_reload(self) -> None:
+        if self._reload_task is not None and not self._reload_task.done():
+            return
+        self._reload_task = self._spawn(self._reload_channels())
+
+    def _spawn(self, coro) -> asyncio.Task:
         t = asyncio.get_running_loop().create_task(coro)
         self._tasks.add(t)
-        t.add_done_callback(self._tasks.discard)
+
+        def _done(task: asyncio.Task) -> None:
+            self._tasks.discard(task)
+            if not task.cancelled():
+                exc = task.exception()
+                if exc is not None:
+                    log.debug("background radio task failed: %s", exc, exc_info=exc)
+
+        t.add_done_callback(_done)
+        return t
 
 
 def _num(v) -> float | None:

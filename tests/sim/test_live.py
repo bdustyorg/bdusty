@@ -210,3 +210,11 @@ def test_mesh_channels_include_the_bridge_and_one_local_channel():
     assert mesh_channels(make_cfg()) == ["Public", "dusty", "Family"]
     cfg = config.from_dict({"network": "bravo", "bridge": [{"name": "friends", "channel": "#Family"}]})
     assert mesh_channels(cfg) == ["Public", "#Family"]
+
+
+def test_control_socket_path_rejects_traversal():
+    from dusty.sim import control
+
+    with pytest.raises(control.ControlError):
+        control.socket_path("../../tmp/evil")
+    assert cli.main(["sim", "down", "--network", "../../tmp/evil"]) == 2

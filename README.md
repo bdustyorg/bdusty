@@ -62,6 +62,7 @@ by `site/build.py`; `dusty guide <page>` prints the same pages in a terminal.
 | `dusty relay join - / leave / status` | the station's side of a relay (`join -` reads the token from stdin) |
 | `dusty watch` | read-only view of every network on the relay |
 | `dusty sim demo` | two simulated meshes, no hardware |
+| `dusty add cam` | install the optional `dusty cam` plugin from `dusty-cam` |
 
 ## The dusty family
 

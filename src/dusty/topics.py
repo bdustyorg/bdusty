@@ -20,7 +20,7 @@ from dataclasses import dataclass
 ROOT = "dusty/v1"
 
 NAME_PATTERN = r"[a-z0-9_-]{1,32}"
-NAME_RE = re.compile(rf"^{NAME_PATTERN}$")
+NAME_RE = re.compile(rf"\A{NAME_PATTERN}\Z")
 RESERVED_NETWORK_NAMES = frozenset({"relay", "viewer"})
 
 # Kinds returned by parse().
@@ -114,12 +114,12 @@ class Topic:
 
 
 _PARSERS = [
-    (re.compile(rf"^{ROOT}/status/({NAME_PATTERN})$"), STATUS),
-    (re.compile(rf"^{ROOT}/up/({NAME_PATTERN})/bridge/({NAME_PATTERN})$"), UP_BRIDGE),
-    (re.compile(rf"^{ROOT}/up/({NAME_PATTERN})/chan/([a-z0-9_-]{{1,48}})$"), UP_CHAN),
-    (re.compile(rf"^{ROOT}/up/({NAME_PATTERN})/sensor/([a-z0-9_-]{{1,48}})$"), UP_SENSOR),
-    (re.compile(rf"^{ROOT}/down/({NAME_PATTERN})/bridge/({NAME_PATTERN})$"), DOWN_BRIDGE),
-    (re.compile(rf"^{ROOT}/notice/({NAME_PATTERN})$"), NOTICE),
+    (re.compile(rf"\A{ROOT}/status/({NAME_PATTERN})\Z"), STATUS),
+    (re.compile(rf"\A{ROOT}/up/({NAME_PATTERN})/bridge/({NAME_PATTERN})\Z"), UP_BRIDGE),
+    (re.compile(rf"\A{ROOT}/up/({NAME_PATTERN})/chan/([a-z0-9_-]{{1,48}})\Z"), UP_CHAN),
+    (re.compile(rf"\A{ROOT}/up/({NAME_PATTERN})/sensor/([a-z0-9_-]{{1,48}})\Z"), UP_SENSOR),
+    (re.compile(rf"\A{ROOT}/down/({NAME_PATTERN})/bridge/({NAME_PATTERN})\Z"), DOWN_BRIDGE),
+    (re.compile(rf"\A{ROOT}/notice/({NAME_PATTERN})\Z"), NOTICE),
 ]
 
 

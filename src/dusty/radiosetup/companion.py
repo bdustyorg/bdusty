@@ -104,19 +104,30 @@ async def connect(port: str, baudrate: int = 115200, timeout: float = 10.0, wait
 
     from ..radio.meshcore import open_serial
     deadline = time.monotonic() + wait
+    mc_log = logging.getLogger("meshcore")
+    prev_level = mc_log.level
+    last_err: Exception | None = None
+    mc = None
     while True:
         if wait:
-            logging.disable(logging.ERROR)   # the library logs an ERROR per unanswered try
+            mc_log.setLevel(logging.CRITICAL)   # the library logs an ERROR per unanswered try
         try:
             mc = await open_serial(port, baudrate, only_error=True, default_timeout=timeout)
+            last_err = None
+        except (OSError, ConnectionError) as e:
+            mc = None
+            last_err = e
         finally:
             if wait:
-                logging.disable(logging.NOTSET)
+                mc_log.setLevel(prev_level)
         if mc is not None or time.monotonic() >= deadline:
             break
         await asyncio.sleep(2)
     if mc is None:
-        raise RadioError(f"no answer from a MeshCore companion on {port}. Is it a companion "
+        if last_err is not None and not wait:
+            raise last_err
+        extra = f" ({last_err})" if last_err is not None else ""
+        raise RadioError(f"no answer from a MeshCore companion on {port}{extra}. Is it a companion "
                          "(not a repeater), and is the firmware running?")
     return mc
 

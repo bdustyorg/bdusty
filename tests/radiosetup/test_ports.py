@@ -153,3 +153,9 @@ def test_guard_catches_an_open(world, no_device_open):
     no_device_open()
     with pytest.raises(AssertionError, match="opened a serial device"):
         open(link, "rb")
+
+
+def test_protected_ports_strips_whitespace():
+    got = P.protected_ports(env={P.PROTECTED_ENV: " /dev/ttyA : /dev/ttyB "},
+                            config_path="/nonexistent/radio.toml")
+    assert got == ["/dev/ttyA", "/dev/ttyB"]

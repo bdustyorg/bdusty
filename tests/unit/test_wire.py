@@ -95,3 +95,11 @@ def test_view_and_sensor_messages():
         wire.SensorMessage("alpha", "x", [{"value": 1}], 1).to_json()
     with pytest.raises(wire.WireError):
         wire.ViewMessage("viewer", "Family", "Ann", "hi", 1, 1).to_json()
+
+
+def test_trailing_newline_in_hex_id_and_oversized_str_rejected():
+    with pytest.raises(wire.WireError):
+        wire.Notice.from_json({"v": 1, "kind": "info", "at": 1, "id": "0" * 16 + "\n"})
+    big_str = '{"v":1,"state":"online","at":1,"pad":"' + ("x" * 1024) + '"}'
+    with pytest.raises(wire.WireError, match="1024"):
+        wire.Status.from_json(big_str)

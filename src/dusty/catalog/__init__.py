@@ -38,10 +38,11 @@ KINDS = ("merged-bin", "dfu-zip", "uf2")
 MCUS = ("esp32-s3", "esp32", "nrf52840")
 USB_SOURCES = ("seen", "board-json", "bridge-chip")
 
-_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
-_VIDPID_RE = re.compile(r"^[0-9a-f]{4}:[0-9a-f]{4}$")
-_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-_VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
+_ID_RE = re.compile(r"\A[a-z0-9][a-z0-9-]{0,31}\Z")
+_VIDPID_RE = re.compile(r"\A[0-9a-f]{4}:[0-9a-f]{4}\Z")
+_SHA_RE = re.compile(r"\A[0-9a-f]{64}\Z")
+_VERSION_RE = re.compile(r"\A\d+\.\d+\.\d+\Z")
+_ASSET_RE = re.compile(r"\A[A-Za-z0-9._-]{1,200}\Z")
 _URL_PREFIX = "https://github.com/meshcore-dev/MeshCore/releases/download/"
 
 
@@ -341,7 +342,10 @@ def _file(d: dict, n: int) -> FirmwareFile:
         raise CatalogError(f"{where}.kind: must be one of {', '.join(KINDS)}")
     if not _SHA_RE.match(str(d["sha256"])):
         raise CatalogError(f"{where}.sha256: expected 64 lowercase hex characters")
-    if not str(d["url"]).startswith(_URL_PREFIX) or not str(d["url"]).endswith("/" + d["asset"]):
+    asset = str(d["asset"])
+    if not _ASSET_RE.match(asset) or ".." in asset:
+        raise CatalogError(f"{where}.asset: must be a plain file name (no path separators or '..')")
+    if not str(d["url"]).startswith(_URL_PREFIX) or not str(d["url"]).endswith("/" + asset):
         raise CatalogError(f"{where}.url: must be the MeshCore release URL of the asset")
     if not isinstance(d["size"], int) or isinstance(d["size"], bool) or d["size"] <= 0:
         raise CatalogError(f"{where}.size: expected a positive integer")

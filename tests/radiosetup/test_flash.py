@@ -250,3 +250,15 @@ def test_cli_unknown_board_and_role(capsys):
 def test_cli_dry_run_without_port_shows_placeholder(no_download, capsys):
     assert cli.main(["radio", "flash", "--board", "rak4631", "--role", "repeater", "--dry-run"]) == 0
     assert "placeholder" in capsys.readouterr().out
+
+
+def test_firmware_rejects_traversal_asset_and_non_https(tmp_path):
+    from dusty.catalog import FirmwareFile
+
+    bad = FirmwareFile("1.19.0", "heltec-v4", "repeater", "merged-bin", "t",
+                       "../evil.bin", "https://github.com/meshcore-dev/MeshCore/releases/download/t/evil.bin",
+                       10, "0" * 64)
+    with pytest.raises(firmware.FirmwareError, match="unsafe"):
+        firmware.cached_path(bad)
+    with pytest.raises(firmware.FirmwareError, match="non-HTTPS"):
+        firmware.urllib_fetch("http://example.org/a.bin", tmp_path / "a.bin")

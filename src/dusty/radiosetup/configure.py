@@ -27,17 +27,35 @@ def default_open_console(port: str) -> K.Console:
     return K.Console(K.PySerialLink(port))
 
 
-def _detect(port: str, open_console: Callable[[str], K.Console]) -> tuple[str, K.Console | None]:
-    con = open_console(port)
-    try:
-        ver = con.probe()
-    except Exception:
+def _detect(port: str, open_console: Callable[[str], K.Console],
+            *, wait: float = 0.0, retry_until_console: bool = False) -> tuple[str, K.Console | None]:
+    deadline = time.monotonic() + wait
+    last_err: Exception | None = None
+    while True:
+        try:
+            con = open_console(port)
+        except (OSError, K.ConsoleError) as e:
+            last_err = e
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(2)
+            continue
+        try:
+            ver = con.probe()
+        except Exception as e:
+            _close(con)
+            if isinstance(e, (OSError, K.ConsoleError)) and time.monotonic() < deadline:
+                last_err = e
+                time.sleep(2)
+                continue
+            raise
+        if ver is not None:
+            return "console", con
         _close(con)
-        raise
-    if ver is not None:
-        return "console", con
-    _close(con)
-    return "companion", None
+        if retry_until_console and time.monotonic() < deadline:
+            time.sleep(2)
+            continue
+        return "companion", None
 
 
 def _close(con: K.Console | None) -> None:
@@ -51,16 +69,18 @@ def _close(con: K.Console | None) -> None:
 def configure_radio(port: str, *, name: str, preset: Preset, kind: str = "auto",
                     channel: str | None = "dusty", channel_secret: bytes | None = None,
                     tx_power: int | None = None, admin_password: str | None = None,
-                    reboot: bool = True, out: Callable[[str], None] = print,
+                    reboot: bool = True, wait: float = 0.0, out: Callable[[str], None] = print,
                     open_console: Callable[[str], K.Console] | None = None,
                     connect=None, clock: Callable[[], float] = time.time) -> dict:
     """Configure the radio on ``port`` (already checked). Returns a summary dict with
     ``kind``, ``done``, ``warnings`` and, for a new channel, ``new_secret``."""
     open_console = open_console or default_open_console
-    connect = connect or C.connect
+    if connect is None:
+        connect = (lambda p: C.connect(p, wait=wait)) if wait else C.connect
     con = None
     if kind in ("auto", "repeater"):
-        found, con = _detect(port, open_console)
+        found, con = _detect(port, open_console, wait=wait,
+                             retry_until_console=(kind == "repeater"))
         if kind == "repeater" and found != "console":
             raise K.ConsoleError(f"no repeater console answered on {port}")
         kind = "console" if found == "console" else "companion"

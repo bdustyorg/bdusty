@@ -10,6 +10,7 @@ help:
 	@echo "make privacy           scan the working tree for identifying information"
 	@echo "make hooks             use hooks/ (pre-push privacy scan) in this clone"
 	@echo "make vectors           regenerate contracts/vectors from the contract formulas"
+	@awk -F':.*## ' '/^[a-zA-Z0-9_-]+:.*## / { printf "make %-17s %s\n", $$1, $$2 }' mk/*.mk
 
 test:
 	$(PY) -m pytest -q

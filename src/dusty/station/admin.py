@@ -40,17 +40,11 @@ def list_serial_ports(directory: str | Path = SERIAL_BY_ID) -> list[str]:
 # --- config files -----------------------------------------------------------------
 
 def write_config(path: str | Path, cfg: C.StationConfig) -> Path:
-    """Validate ``cfg`` and write it as TOML (mode 0600, directory 0700)."""
+    """Validate ``cfg`` and write it as TOML (atomic, mode 0600, directory 0700)."""
     text = C.to_toml(cfg)
     C.loads(text)                       # raises ConfigError if the result would not load
     p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    tmp = p.with_name(p.name + ".tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as fh:
-        fh.write(text)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, p)
+    C._atomic_write_private(p, text)
     return p
 
 

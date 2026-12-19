@@ -42,17 +42,16 @@ network.
 
 - **Two meshes, two places, one person**: run a base station in each place, each with
   its own network name and join token, and put both on the same bridge.
-- **Two stations on one computer**: give each its own settings file and radio:
-  `dusty station init --config ~/.config/dusty/cabin.toml ...`, then
-  `dusty station run --config ~/.config/dusty/cabin.toml`. Each needs its own join
-  token.
+- **Two stations on one computer**: give each its own config directory
+  (`DUSTY_CONFIG_DIR=~/.config/dusty-cabin`) so each keeps its own `station.toml`
+  and `secrets.env` (its own join token) and its own radio.
 - **Two stations in one mesh**: avoid it. See
   [Relay](relay.md#two-base-stations-in-one-mesh).
 
 ## Cameras
 
-The camera project, dusty-cam, is not published yet. When it is, `dusty add cam`
-adds its plugin (`dusty cam`) to this install; run it again after reinstalling dusty.
+`dusty add cam` installs the [`dusty-cam`](https://github.com/owlmoshpit/dusty-cam)
+plugin (`dusty cam`) into this install; run it again after reinstalling dusty.
 Camera report lines on the mesh are never bridged to other meshes; the station
 publishes them read-only.
 

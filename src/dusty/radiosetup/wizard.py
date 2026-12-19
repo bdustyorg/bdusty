@@ -100,6 +100,7 @@ class Step:
     title: str
     argv: list[str]
     missing: list[str] = field(default_factory=list)
+    erases: bool = False
 
     @property
     def display(self) -> str:
@@ -126,16 +127,18 @@ def build_steps(radios: list[RadioSpec], *, cat: Catalog | None, network: str = 
         steps.insert(1, Step("boards", "pick boards from the catalog", ["boards"]))
     companions = [r for r in radios if r.role != "repeater"]
     for r in radios:
-        bname = cat.board(r.board).name if cat and not r.board.startswith("<") else r.board
+        board = cat.board(r.board) if cat and not r.board.startswith("<") else None
+        bname = board.name if board is not None else r.board
+        erases = True if board is None else board.flash_method(r.role) == "esptool"
         port = r.port or PLACEHOLDER_PORT
         missing = [] if r.port else ["port"]
         steps.append(Step("guide", f"read the {bname} guide", ["guide", r.board]))
         steps.append(Step("flash", f"flash the {bname} as {r.role}",
                           ["radio", "flash", "--board", r.board, "--role", r.role, "--port", port],
-                          missing))
+                          missing, erases=erases))
         if r.role == "repeater":
             argv = ["radio", "config", "--port", port, "--name", r.name, "--role", "repeater",
-                    "--preset", preset]
+                    "--preset", preset, "--wait", "60"]
         else:
             argv = ["radio", "config", "--port", port, "--name", r.name, "--role", "companion",
                     "--preset", preset, "--channel", channel, "--wait", "60"]
@@ -272,7 +275,7 @@ def run_steps(steps: list[Step], r: Runner) -> int:
         if s.key == "guide" and r.yes:
             r.out("  (read it with the command above)")
             continue
-        erases = s.key == "flash" and "--no-erase" not in argv
+        erases = s.erases and "--no-erase" not in argv
         if not r.yes:
             a = r.ask("  This erases the radio: new identity, and its channels and channel key are "
                       "gone. Flash it? [y/N/q] " if erases else "  Run it? [Y/n/q] ").strip().lower()
@@ -307,9 +310,9 @@ def run_steps(steps: list[Step], r: Runner) -> int:
             r.out(f"  {s.display}")
         if any(SECRET_FROM_FIRST in s.argv for s in later):
             r.out(SECRET_NOTE)
-        if any(s.key == "flash" for s in later):
-            r.out("  (Flashing erases the radio. Skip it if the radio already runs MeshCore "
-                  "companion firmware.)")
+        if any(s.erases for s in later):
+            r.out("  (Flashing ESP32 boards erases the radio. Skip it if the radio already runs "
+                  "MeshCore firmware.)")
     return 0
 
 

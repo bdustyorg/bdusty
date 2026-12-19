@@ -58,7 +58,13 @@ def run(args: argparse.Namespace) -> int:
     except (CatalogError, ValueError) as e:
         print(f"dusty setup: {e}", file=sys.stderr)
         return 2
-    token = sys.stdin.readline().strip() if args.token == "-" else args.token
+    if args.token == "-":
+        if sys.stdin.isatty():
+            token = getpass.getpass("Join token (input hidden): ").strip()
+        else:
+            token = sys.stdin.readline().strip()
+    else:
+        token = args.token
     network = args.network
     ask_mode = not radios and not args.plan and not args.yes and _interactive()
 

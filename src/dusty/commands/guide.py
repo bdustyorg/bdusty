@@ -307,7 +307,7 @@ def board_fallback_markdown(b: dict) -> str:
                   "and copy the `.uf2` file onto the USB drive that appears (`dusty radio flash "
                   "... --uf2`). The [Heltec T114 page](heltec-t114.md) explains both.", ""]
     lines += ["## First settings", "", "```sh",
-              f"dusty radio config --port {port} --name Radio1 --preset us",
+              f"dusty radio config --port {port} --name Radio1 --preset us --wait 60",
               "```", "",
               "Use a name of your own; it is broadcast to everyone in radio range. On a "
               "companion, the first run creates the private `dusty` channel and prints its key "

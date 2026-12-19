@@ -29,6 +29,16 @@ jobs:
           DUSTY_REQUIRE_INTEGRATION: "1"   # a missing podman/image fails instead of skipping
         run: uv run --frozen pytest -q -m integration
 
+      - name: Wheel build and isolated install smoke test
+        run: |
+          out=$(mktemp -d)
+          uv build --wheel --out-dir "$out"
+          uv venv "$out/venv"
+          uv pip install --python "$out/venv/bin/python" "$out"/dusty-*.whl
+          (cd "$out" && "$out/venv/bin/dusty" --version && "$out/venv/bin/dusty" boards >/dev/null && "$out/venv/bin/dusty" guide heltec-v4 >/dev/null && "$out/venv/bin/dusty" sim demo >/dev/null)
+          (cd "$out" && "$out/venv/bin/python" -c "import dusty; assert all((d.is_dir() and '_'+n in str(d)) for n, d in [('contracts', dusty.contracts_dir()), ('catalog', dusty.catalog_dir()), ('guide', dusty.guide_dir()), ('examples', dusty.examples_dir())])")
+          rm -rf "$out"
+
       - name: Privacy check (built-in patterns; CI has no denylist)
         run: |
           python3 tools/privacy_check.py --no-denylist .
