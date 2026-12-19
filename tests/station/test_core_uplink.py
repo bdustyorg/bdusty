@@ -46,7 +46,7 @@ def test_unlisted_channel_stays_home(clock):
     assert core.counters["kept_home"] == 1
 
 
-def test_marker_guard_drops_relayed_looking_text(clock):
+def test_marker_guard_drops_hubed_looking_text(clock):
     core = make_core(clock)
     assert core.on_heard(heard(sender="Ann", text="[bravo] Bob: hi")) == []
     assert core.drops_up["marker"] == 1

@@ -37,7 +37,7 @@ def test_steps_order_and_commands():
     radios = W.complete([W.RadioSpec("heltec-v4", port=PORT), W.RadioSpec("rak4631", "repeater")], CAT)
     steps = W.build_steps(radios, cat=CAT, network="alpha", token="hub.example.org:alpha:tok3n")
     assert [s.key for s in steps] == ["doctor", "guide", "flash", "config", "guide", "flash", "config",
-                                      "station-init", "relay-join", "station-run"]
+                                      "station-init", "hub-join", "station-run"]
     flash = steps[2]
     assert flash.argv == ["radio", "flash", "--board", "heltec-v4", "--role", "companion-usb",
                           "--port", PORT] and not flash.missing
@@ -79,7 +79,7 @@ def test_plan_and_run_are_the_same_steps(capsys):
     planned = [ln.strip() for ln in out.splitlines() if ln.startswith("    ")]
     assert planned == [s.display for s in steps]
     assert W.SECRET_NOTE in out
-    r = Recorder(stubs={"station", "relay"}, secret=bytes(range(16)))
+    r = Recorder(stubs={"station", "hub"}, secret=bytes(range(16)))
     W.run_steps(steps, r.runner(yes=True))
     ran = [a for a in r.config_calls]
     want = [s.argv for s in steps if s.key == "config"]
@@ -141,7 +141,7 @@ def _full_steps():
 
 
 def test_runner_yes_routes_steps_and_reports_stubs():
-    r = Recorder(stubs={"station", "relay"})
+    r = Recorder(stubs={"station", "hub"})
     assert W.run_steps(_full_steps(), r.runner(yes=True)) == 0
     assert [a[0:2] for a in r.inproc] == [["doctor"], ["radio", "flash"], ["radio", "config"]]
     assert r.inproc[1][-1] == "--yes"
@@ -152,12 +152,12 @@ def test_runner_yes_routes_steps_and_reports_stubs():
     assert "does not have that command yet" in text
 
 
-def test_runner_station_init_in_a_subprocess_relay_join_in_process():
+def test_runner_station_init_in_a_subprocess_hub_join_in_process():
     r = Recorder(stubs=set())
     W.run_steps(_full_steps(), r.runner(yes=True))
     assert [a[0:2] for a in r.sub] == [["station", "init"]]
-    assert r.inproc[-1][0:3] == ["relay", "join", "hub.example.org:alpha:t"]   # token not in ps
-    assert not any("alpha:t" in line and "****" not in line for line in r.lines if "relay" in line)
+    assert r.inproc[-1][0:3] == ["hub", "join", "hub.example.org:alpha:t"]   # token not in ps
+    assert not any("alpha:t" in line and "****" not in line for line in r.lines if "hub" in line)
 
 
 def test_runner_interactive_skip_and_quit():
@@ -210,7 +210,7 @@ def test_cli_plan_default(capsys):
     assert cli.main(["setup", "--plan"]) == 0
     out = capsys.readouterr().out
     for cmd in ("dusty doctor", "dusty boards", "dusty radio flash", "dusty radio config",
-                "dusty station init", "dusty relay join", "dusty station run"):
+                "dusty station init", "dusty hub join", "dusty station run"):
         assert cmd in out
 
 

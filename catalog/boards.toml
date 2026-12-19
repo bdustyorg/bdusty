@@ -173,7 +173,7 @@ url = "https://heltec.org/project/wifi-lora-32-v3/"
 variant = "Heltec_v3"
 roles = { companion-usb = "esptool", companion-ble = "esptool", repeater = "esptool" }
 tested = true
-notes = "Tested 2026-12-07 with dusty: flash companion-usb 1.19.0, radio config/info, station run both ways through a local relay, and two-way interop with a MeshCore 1.17 V4 on the same mesh. A 130-byte line was accepted."
+notes = "Tested 2026-12-07 with dusty: flash companion-usb 1.19.0, radio config/info, station run both ways through a local hub, and two-way interop with a MeshCore 1.17 V4 on the same mesh. A 130-byte line was accepted."
 summary = "The cheapest widely available MeshCore board and a fine USB base station. Its Bluetooth antenna is a tiny coil, so it makes a poor phone handheld. Superseded by the V4."
 gotchas = [
   "USB goes through a CP2102 USB-to-UART bridge, so the port is usually /dev/ttyUSB0. On Ubuntu, brltty can grab the port; `dusty doctor` checks for it.",

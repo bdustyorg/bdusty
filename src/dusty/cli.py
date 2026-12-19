@@ -1,7 +1,7 @@
 """The ``dusty`` command line. Owner: T1 (frozen).
 
 Top-level commands come from ``dusty.commands.<name>`` modules (fixed list
-below) and from ``dusty.plugins`` entry points (``dusty cam``, ``dusty relayd``
+below) and from ``dusty.plugins`` entry points (``dusty cam``, ``dusty hubd``
 ...). Each module exposes ``register(subparsers)``; see docs/design/interfaces.md.
 """
 
@@ -16,11 +16,11 @@ from . import __version__
 from .plugins import load_plugins
 
 # Order here is the order in `dusty --help`.
-COMMANDS = ("setup", "doctor", "boards", "guide", "radio", "station", "relay", "watch", "sim", "add")
+COMMANDS = ("setup", "doctor", "boards", "guide", "radio", "station", "hub", "watch", "sim", "add")
 
 DESCRIPTION = """\
 dusty links MeshCore LoRa meshes over the Internet: pick and flash radios,
-run a base station, and bridge one channel with other meshes through a relay.
+run a base station, and bridge one channel with other meshes through a hub.
 
 Start with `dusty setup`, or try it without hardware: `dusty sim demo`."""
 

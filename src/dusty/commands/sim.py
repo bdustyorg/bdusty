@@ -27,18 +27,18 @@ def register(subparsers) -> None:
     p.set_defaults(func=run_demo)
 
     p = sub.add_parser(
-        "up", help="run one simulated mesh and its base station against a real relay",
+        "up", help="run one simulated mesh and its base station against a real hub",
         description="Run a simulated mesh (a base station plus handhelds you add with `dusty sim "
-                    "say`) whose station is the real station code, connected to a real relay "
+                    "say`) whose station is the real station code, connected to a real hub "
                     "broker as NETWORK. Runs in the foreground until Ctrl-C or `dusty sim down`.")
     p.add_argument("--network", help="network name, e.g. bravo (default: from a join token)")
-    p.add_argument("--relay", metavar="HOST:PORT", help="the relay broker (default: from a join token)")
-    p.add_argument("--token", help=f"a join token (dusty1:...) or the network's relay secret; "
+    p.add_argument("--hub", metavar="HOST:PORT", help="the hub broker (default: from a join token)")
+    p.add_argument("--token", help=f"a join token (dusty1:...) or the network's hub secret; "
                                    f"default ${TOKEN_ENV}, which keeps it out of the process list")
     p.add_argument("--transport", choices=["websockets", "tcp"], default="websockets",
                    help="MQTT over WebSocket (default) or plain TCP (local stacks)")
     p.add_argument("--no-tls", action="store_true", help="plain connection (local testing only)")
-    p.add_argument("--ca-file", help="CA certificate, only for a relay with a self-signed certificate")
+    p.add_argument("--ca-file", help="CA certificate, only for a hub with a self-signed certificate")
     p.add_argument("--ws-path", default="/mqtt", help="WebSocket path (default /mqtt)")
     p.add_argument("--bridge", default="friends", help="bridge name (default friends)")
     p.add_argument("--channel", default="dusty", help="bridged channel on the simulated mesh (default dusty)")
@@ -93,24 +93,24 @@ def run_demo(args) -> int:
 
 # --- up ------------------------------------------------------------------------------
 
-def _split_relay(value: str) -> tuple[str, int | None]:
+def _split_hub(value: str) -> tuple[str, int | None]:
     host, sep, port = value.rpartition(":")
     if not sep:
         return value, None
     if not port.isdigit() or not 1 <= int(port) <= 65535:
-        raise ValueError(f"bad port in --relay {value!r}")
+        raise ValueError(f"bad port in --hub {value!r}")
     return host, int(port)
 
 
 def resolve_up(args, environ) -> dict:
     """Network, host, port and secret from --token / $DUSTY_SIM_TOKEN, --network and
-    --relay. Raises ValueError with a message that never contains the secret."""
+    --hub. Raises ValueError with a message that never contains the secret."""
     from dusty import config as C
     from dusty.topics import TopicError, check_network_name
 
     token = args.token or environ.get(TOKEN_ENV, "")
     if not token:
-        raise ValueError(f"give the network's relay secret or join token with --token, or set {TOKEN_ENV}")
+        raise ValueError(f"give the network's hub secret or join token with --token, or set {TOKEN_ENV}")
     host = network = None
     port = None
     secret = token
@@ -120,10 +120,10 @@ def resolve_up(args, environ) -> dict:
         except C.ConfigError as e:
             raise ValueError(f"token: {e}") from None
         host, port, network, secret = jt.host, jt.port, jt.network, jt.secret
-    if args.relay:
-        r_host, r_port = _split_relay(args.relay)
+    if args.hub:
+        r_host, r_port = _split_hub(args.hub)
         if host is not None and (r_host != host or (r_port and port and r_port != port)):
-            raise ValueError("--relay does not match the join token")
+            raise ValueError("--hub does not match the join token")
         host, port = r_host, r_port or port
     if args.network:
         if network is not None and args.network != network:
@@ -132,7 +132,7 @@ def resolve_up(args, environ) -> dict:
     if not network:
         raise ValueError("give --network (or a join token)")
     if not host:
-        raise ValueError("give --relay HOST:PORT (or a join token)")
+        raise ValueError("give --hub HOST:PORT (or a join token)")
     try:
         check_network_name(network)
     except TopicError as e:
@@ -157,7 +157,7 @@ def run_up(args) -> int:
     try:
         cfg = C.from_dict({
             "network": r["network"],
-            "relay": {"host": r["host"], "port": r["port"], "transport": args.transport, "tls": tls,
+            "hub": {"host": r["host"], "port": r["port"], "transport": args.transport, "tls": tls,
                       "path": args.ws_path, "ca_file": args.ca_file or ""},
             "bridge": [{"name": args.bridge, "channel": args.channel}],
         })
@@ -174,7 +174,7 @@ def run_up(args) -> int:
                   ws_path=args.ws_path)
     sim = LiveSim(cfg, bus, socket=sock, radio_name=args.radio_name,
                   out=lambda line: print(line, flush=True))
-    print(f"dusty sim up: simulated mesh {net} with base station {args.radio_name}, relay "
+    print(f"dusty sim up: simulated mesh {net} with base station {args.radio_name}, hub "
           f"{r['host']}:{r['port']} ({args.transport}{', tls' if tls else ', no tls'}), bridge "
           f"{args.bridge} on #{args.channel}.", flush=True)
     print(f"  Send from a simulated handheld:  dusty sim say {net} \"hello\" --sender Bob", flush=True)

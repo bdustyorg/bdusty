@@ -29,14 +29,14 @@ _SESSION_DIR: str | None = None
 def pytest_configure(config):
     """Isolate the whole session before any fixture (of any scope) or import-time code runs:
     dusty's config, state and cache dirs point into a throwaway directory, plugins are off,
-    and no relay or viewer secret leaks in from the environment."""
+    and no hub or viewer secret leaks in from the environment."""
     global _SESSION_DIR
     _SESSION_DIR = tempfile.mkdtemp(prefix="dusty-pytest-")
     for var, sub in (("DUSTY_CONFIG_DIR", "config"), ("DUSTY_STATE_DIR", "state"),
                      ("DUSTY_CACHE_DIR", "cache")):
         os.environ[var] = os.path.join(_SESSION_DIR, sub)
     os.environ["DUSTY_NO_PLUGINS"] = "1"
-    for var in ("DUSTY_RELAY_SECRET", "DUSTY_VIEWER_PASSWORD"):
+    for var in ("DUSTY_HUB_SECRET", "DUSTY_RELAY_SECRET", "DUSTY_VIEWER_PASSWORD"):
         os.environ.pop(var, None)
 
 
@@ -67,6 +67,6 @@ def isolated_dirs(tmp_path, monkeypatch):
     monkeypatch.setenv("DUSTY_STATE_DIR", str(tmp_path / "dusty-state"))
     monkeypatch.setenv("DUSTY_CACHE_DIR", str(tmp_path / "dusty-cache"))
     monkeypatch.setenv("DUSTY_NO_PLUGINS", "1")
-    for var in ("DUSTY_RELAY_SECRET", "DUSTY_VIEWER_PASSWORD"):
+    for var in ("DUSTY_HUB_SECRET", "DUSTY_RELAY_SECRET", "DUSTY_VIEWER_PASSWORD"):
         monkeypatch.delenv(var, raising=False)
     return cfg

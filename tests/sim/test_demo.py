@@ -29,7 +29,7 @@ def test_sim_demo_exits_0_and_prints_the_timeline(capsys):
     for crossing in CROSSINGS:
         assert sum(crossing in line for line in tx_lines) == 1, crossing
     assert "demo forwarder forwards it from alpha to bravo" in out
-    assert not re.search(r"\brelay\b", out.split("Summary")[0])   # the demo forwarder is never "relay"
+    assert not re.search(r"\bhub\b", out.split("Summary")[0])   # the demo forwarder is never "hub"
     assert "stays in alpha: #Family is not a bridged channel" in out
     assert "only Cat receives it; direct messages never reach a station or the demo forwarder" in out
     assert "does not send it up: it starts with [net]" in out

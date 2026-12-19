@@ -1,4 +1,4 @@
-"""`dusty station ...`, `dusty relay ...` and `dusty watch` without a radio or a broker."""
+"""`dusty station ...`, `dusty hub ...` and `dusty watch` without a radio or a broker."""
 
 from __future__ import annotations
 
@@ -67,15 +67,15 @@ def test_init_validates_the_network_name(capsys):
     assert "--network" in capsys.readouterr().err
 
 
-def test_init_updates_an_existing_config_and_keeps_the_relay(serial_dir):
-    assert cli.main(["relay", "join", TOKEN]) == 0
+def test_init_updates_an_existing_config_and_keeps_the_hub(serial_dir):
+    assert cli.main(["hub", "join", TOKEN]) == 0
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT,
                      "--view", "Family", "--serial-dir", str(serial_dir)]) == 0
     cfg = config.load(config.station_config_path())
-    assert cfg.relay.host == "hub.example.org" and cfg.radio.serial_port == EXAMPLE_PORT
+    assert cfg.hub.host == "hub.example.org" and cfg.radio.serial_port == EXAMPLE_PORT
     assert cli.main(["station", "init", "--network", "alpha", "--force", "--port", EXAMPLE_PORT,
                      "--serial-dir", str(serial_dir)]) == 0
-    assert not config.load(config.station_config_path()).relay_enabled
+    assert not config.load(config.station_config_path()).hub_enabled
 
 
 def test_init_warns_about_unstable_port_names(serial_dir, capsys):
@@ -92,49 +92,49 @@ def test_init_with_a_fake_radio_stores_an_absolute_path(tmp_path, serial_dir, mo
     assert config.load(config.station_config_path()).radio.fake == str(tmp_path / "demo.json")
 
 
-# --- relay join / leave ------------------------------------------------------------
+# --- hub join / leave ------------------------------------------------------------
 
 def test_join_writes_config_and_a_0600_secret(isolated_dirs, capsys):
-    assert cli.main(["relay", "join", TOKEN]) == 0
+    assert cli.main(["hub", "join", TOKEN]) == 0
     out = capsys.readouterr()
     assert SECRET not in out.out + out.err                     # never echoed
     cfg = config.load(config.station_config_path())
     assert cfg.network == "alpha"
-    assert (cfg.relay.host, cfg.relay.port, cfg.relay.transport, cfg.relay.tls, cfg.relay.transmit) == \
+    assert (cfg.hub.host, cfg.hub.port, cfg.hub.transport, cfg.hub.tls, cfg.hub.transmit) == \
         ("hub.example.org", 443, "websockets", True, True)
     assert [(b.name, b.channel) for b in cfg.bridges] == [("friends", "dusty")]
     secrets = config.secrets_path()
     assert mode(secrets) == 0o600 and mode(config.station_config_path()) == 0o600
-    assert config.get_secret(config.SECRET_RELAY) == SECRET
+    assert config.get_secret(config.SECRET_HUB) == SECRET
     assert SECRET not in config.station_config_path().read_text()
     assert "at most 12 transmissions per hour" in out.out
 
 
 def test_join_reads_the_token_from_stdin(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(TOKEN + "\n"))
-    assert cli.main(["relay", "join", "-", "--channel", "dusty"]) == 0
+    assert cli.main(["hub", "join", "-", "--channel", "dusty"]) == 0
     out = capsys.readouterr()
     assert SECRET not in out.out + out.err
-    assert config.get_secret(config.SECRET_RELAY) == SECRET
+    assert config.get_secret(config.SECRET_HUB) == SECRET
     assert config.load(config.station_config_path()).network == "alpha"
 
 
 @pytest.mark.parametrize("stdin", ["", "\n", f"dusty1:hub.example.org:Bad Net:{SECRET}\n"])
 def test_join_from_stdin_refuses_empty_or_bad_input_without_echoing(monkeypatch, capsys, stdin):
     monkeypatch.setattr("sys.stdin", io.StringIO(stdin))
-    assert cli.main(["relay", "join", "-"]) == 2
+    assert cli.main(["hub", "join", "-"]) == 2
     out = capsys.readouterr()
     assert SECRET not in out.out + out.err
     assert not config.station_config_path().exists()
-    assert config.get_secret(config.SECRET_RELAY) == ""
+    assert config.get_secret(config.SECRET_HUB) == ""
 
 
 def test_join_options(capsys):
     token = f"dusty1:127.0.0.1:18883:bravo:{SECRET}"
-    assert cli.main(["relay", "join", token, "--channel", "hikers", "--bridge", "trail",
+    assert cli.main(["hub", "join", token, "--channel", "hikers", "--bridge", "trail",
                      "--transport", "tcp", "--no-tls", "--receive-only"]) == 0
     cfg = config.load(config.station_config_path())
-    r = cfg.relay
+    r = cfg.hub
     assert (cfg.network, r.host, r.port, r.transport, r.tls, r.transmit) == \
         ("bravo", "127.0.0.1", 18883, "tcp", False, False)
     assert [(b.name, b.channel) for b in cfg.bridges] == [("trail", "hikers")]
@@ -144,7 +144,7 @@ def test_join_options(capsys):
 def test_join_turns_a_view_channel_into_the_bridge():
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT,
                      "--view", "dusty", "--view", "Family"]) == 0
-    assert cli.main(["relay", "join", TOKEN]) == 0
+    assert cli.main(["hub", "join", TOKEN]) == 0
     cfg = config.load(config.station_config_path())
     assert [v.channel for v in cfg.views] == ["Family"]
     assert [b.channel for b in cfg.bridges] == ["dusty"]
@@ -152,10 +152,10 @@ def test_join_turns_a_view_channel_into_the_bridge():
 
 @pytest.mark.parametrize("channel", ["Public", "public", "#Public"])
 def test_join_refuses_public_without_allow_public(channel, capsys):
-    assert cli.main(["relay", "join", TOKEN, "--channel", channel]) == 2
+    assert cli.main(["hub", "join", TOKEN, "--channel", channel]) == 2
     assert "--allow-public" in capsys.readouterr().err
     assert not config.station_config_path().exists()
-    assert not config.get_secret(config.SECRET_RELAY)
+    assert not config.get_secret(config.SECRET_HUB)
 
 
 @pytest.mark.parametrize("token", [
@@ -168,7 +168,7 @@ def test_join_refuses_public_without_allow_public(channel, capsys):
     "dusty1:hub.example.org:alpha:" + SECRET + "!",
 ])
 def test_bad_tokens_are_refused_without_echoing_the_secret(token, capsys):
-    assert cli.main(["relay", "join", token]) == 2
+    assert cli.main(["hub", "join", token]) == 2
     err = capsys.readouterr().err
     assert err.startswith("dusty:") and SECRET not in err
     assert not config.station_config_path().exists()
@@ -180,24 +180,24 @@ def test_token_parsing():
     assert config.parse_join_token(TOKEN).port is None
 
 
-def test_leave_forgets_the_secret_and_the_relay_but_keeps_bridges(capsys):
-    assert cli.main(["relay", "join", TOKEN]) == 0
-    assert cli.main(["relay", "leave"]) == 0
+def test_leave_forgets_the_secret_and_the_hub_but_keeps_bridges(capsys):
+    assert cli.main(["hub", "join", TOKEN]) == 0
+    assert cli.main(["hub", "leave"]) == 0
     cfg = config.load(config.station_config_path())
-    assert not cfg.relay_enabled and [b.name for b in cfg.bridges] == ["friends"]
-    assert not config.get_secret(config.SECRET_RELAY)
-    assert cli.main(["relay", "leave"]) == 0
-    assert "No relay secret" in capsys.readouterr().out
+    assert not cfg.hub_enabled and [b.name for b in cfg.bridges] == ["friends"]
+    assert not config.get_secret(config.SECRET_HUB)
+    assert cli.main(["hub", "leave"]) == 0
+    assert "No hub secret" in capsys.readouterr().out
 
 
-def test_relay_status_without_a_running_station(capsys):
-    assert cli.main(["relay", "join", TOKEN]) == 0
+def test_hub_status_without_a_running_station(capsys):
+    assert cli.main(["hub", "join", TOKEN]) == 0
     capsys.readouterr()
-    assert cli.main(["relay", "status", "--json"]) == 0
+    assert cli.main(["hub", "status", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
-    assert data["relay"]["host"] == "hub.example.org" and data["secret_stored"] is True
+    assert data["hub"]["host"] == "hub.example.org" and data["secret_stored"] is True
     assert data["live"] is False and data["counters"] is None
-    assert cli.main(["relay", "status"]) == 0
+    assert cli.main(["hub", "status"]) == 0
     assert "no state yet" in capsys.readouterr().out
 
 
@@ -241,14 +241,14 @@ def test_run_fake_demo_uses_the_bundled_script(serial_dir, tmp_path, monkeypatch
     assert seen == [want] and want.is_file()
 
 
-def test_run_with_a_relay_needs_the_secret(capsys):
-    assert cli.main(["relay", "join", TOKEN]) == 0
-    config.delete_secret(config.SECRET_RELAY)
+def test_run_with_a_hub_needs_the_secret(capsys):
+    assert cli.main(["hub", "join", TOKEN]) == 0
+    config.delete_secret(config.SECRET_HUB)
     assert cli.main(["station", "run", "--fake", "/nonexistent.json"]) == 2   # bad script first
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT]) == 0
     capsys.readouterr()
     assert cli.main(["station", "run"]) == 2
-    assert "relay join" in capsys.readouterr().err
+    assert "hub join" in capsys.readouterr().err
 
 
 def test_run_and_init_refuse_a_protected_port(capsys, monkeypatch):
@@ -351,3 +351,25 @@ def test_watch_network_filter():
     assert watch.filters(None) == ["dusty/v1/up/#", "dusty/v1/status/#"]
     with pytest.raises(Exception):
         watch.filters("Bad Name")
+
+
+# --- names from before the server was called the hub -----------------------------------
+
+def test_an_old_relay_section_says_to_rename_it():
+    with pytest.raises(config.ConfigError, match=r"\[relay\] is now called \[hub\]"):
+        config.loads('network = "alpha"\n[relay]\nhost = "hub.example.org"\n')
+
+
+def test_an_old_secret_name_is_explained_and_join_and_leave_remove_it(capsys, monkeypatch):
+    assert cli.main(["hub", "join", TOKEN]) == 0
+    config.delete_secret(config.SECRET_HUB)
+    config.write_secret(config.OLD_SECRET_HUB, SECRET)
+    capsys.readouterr()
+    assert cli.main(["station", "run", "--fake", "demo"]) == 2
+    err = capsys.readouterr().err
+    assert "DUSTY_RELAY_SECRET is now called DUSTY_HUB_SECRET" in err and SECRET not in err
+    assert cli.main(["hub", "join", TOKEN]) == 0
+    assert set(config.read_secrets_file()) == {config.SECRET_HUB}
+    config.write_secret(config.OLD_SECRET_HUB, SECRET)
+    assert cli.main(["hub", "leave"]) == 0
+    assert config.read_secrets_file() == {}

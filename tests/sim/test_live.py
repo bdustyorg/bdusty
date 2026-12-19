@@ -42,7 +42,7 @@ def short_state(monkeypatch):
 def make_cfg(**limits):
     return config.from_dict({
         "network": "bravo",
-        "relay": {"host": "127.0.0.1", "port": 18883, "transport": "tcp", "tls": False},
+        "hub": {"host": "127.0.0.1", "port": 18883, "transport": "tcp", "tls": False},
         "bridge": [{"name": "friends", "channel": "dusty"}],
         "limits": {"tx_delay_s": 0.0, "tx_jitter_s": 0.0, **limits},
     })
@@ -63,10 +63,10 @@ def ask(sock, **req):
 
 def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
     broker = InMemoryBroker(acl=contracts_dir() / "relay" / "acl", users=USERS)
-    relay = broker.client("relay", "relay", USERS["relay"])
+    hub = broker.client("relay", "relay", USERS["relay"])
     inbox = []
-    relay.subscribe("dusty/v1/#", inbox.append)
-    assert relay.connect()
+    hub.subscribe("dusty/v1/#", inbox.append)
+    assert hub.connect()
     bus = broker.client("bravo", "bravo", USERS["bravo"])
     sock = control.socket_path("bravo")
     lines: list[str] = []
@@ -88,11 +88,11 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
 
         now = int(time.time())
         env = wire.Envelope.create("alpha", "friends", "Ann", "hi bravo", now - 1, now)
-        relay.publish(DOWN, env.to_bytes(), qos=1)
+        hub.publish(DOWN, env.to_bytes(), qos=1)
         assert await until(lambda: sim.radio.sent and sim.users["Bob"].heard)
         # drops, notices and local channels come from the core's hooks, not its counters
-        relay.publish(DOWN, env.to_bytes(), qos=1)                        # a redelivery
-        relay.publish("dusty/v1/notice/bravo", wire.Notice("overlap", now, other="charlie").to_bytes())
+        hub.publish(DOWN, env.to_bytes(), qos=1)                        # a redelivery
+        hub.publish("dusty/v1/notice/bravo", wire.Notice("overlap", now, other="charlie").to_bytes())
         assert (await ask(sock, cmd="say", text="dinner at six", sender="Bob", channel="Family"))["ok"]
         assert await until(lambda: any("stays in bravo" in x for x in lines)
                            and any("drops" in x for x in lines) and any("notice" in x for x in lines))
@@ -120,10 +120,10 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
     assert not broker.denied
     text = "\n".join(lines)
     assert 'Bob on #dusty: "hello from bravo"' in text
-    assert "station bravo sends it to the relay (bridge friends)" in text
+    assert "station bravo sends it to the hub (bridge friends)" in text
     assert 'station bravo transmits on #dusty: "[alpha] Ann: hi bravo"' in text
     assert 'station bravo drops "Ann: hi bravo": already sent or queued (duplicate)' in text
-    assert "station bravo gets a relay notice: overlap with charlie" in text
+    assert "station bravo gets a hub notice: overlap with charlie" in text
     assert "stays in bravo: #Family is not a bridged channel" in text
 
 
@@ -174,7 +174,7 @@ def test_socket_path_too_long_is_a_clear_error(monkeypatch, tmp_path):
 
 
 def args(**kw):
-    base = {"token": None, "relay": None, "network": None}
+    base = {"token": None, "hub": None, "network": None}
     return argparse.Namespace(**{**base, **kw})
 
 
@@ -184,17 +184,17 @@ SECRET = "s3cret-token-value-0123456789"
 def test_resolve_up_from_a_join_token_flags_or_the_environment():
     r = simcmd.resolve_up(args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}"), {})
     assert r == {"network": "bravo", "host": "127.0.0.1", "port": 18883, "secret": SECRET}
-    r = simcmd.resolve_up(args(network="bravo", relay="127.0.0.1:18883"), {simcmd.TOKEN_ENV: "pw"})
+    r = simcmd.resolve_up(args(network="bravo", hub="127.0.0.1:18883"), {simcmd.TOKEN_ENV: "pw"})
     assert r == {"network": "bravo", "host": "127.0.0.1", "port": 18883, "secret": "pw"}
-    r = simcmd.resolve_up(args(network="bravo", relay="hub.example.org", token="pw"), {})
+    r = simcmd.resolve_up(args(network="bravo", hub="hub.example.org", token="pw"), {})
     assert r["port"] == 443
     for bad, why in ((args(), "--token"),
-                     (args(token="pw", relay="127.0.0.1:1"), "--network"),
-                     (args(token="pw", network="bravo"), "--relay"),
-                     (args(token="pw", network="relay", relay="h:1"), "network"),
-                     (args(token="pw", network="bravo", relay="h:99999"), "port"),
+                     (args(token="pw", hub="127.0.0.1:1"), "--network"),
+                     (args(token="pw", network="bravo"), "--hub"),
+                     (args(token="pw", network="relay", hub="h:1"), "network"),
+                     (args(token="pw", network="bravo", hub="h:99999"), "port"),
                      (args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}", network="alpha"), "match"),
-                     (args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}", relay="10.0.0.1:1"), "match"),
+                     (args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}", hub="10.0.0.1:1"), "match"),
                      (args(token="dusty1:broken"), "token")):
         with pytest.raises(ValueError, match=why) as e:
             simcmd.resolve_up(bad, {})
@@ -202,7 +202,7 @@ def test_resolve_up_from_a_join_token_flags_or_the_environment():
 
 
 def test_sim_up_without_a_token_is_a_usage_error(short_state, capsys):
-    assert cli.main(["sim", "up", "--network", "bravo", "--relay", "127.0.0.1:18883"]) == 2
+    assert cli.main(["sim", "up", "--network", "bravo", "--hub", "127.0.0.1:18883"]) == 2
     assert "DUSTY_SIM_TOKEN" in capsys.readouterr().err
 
 

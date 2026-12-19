@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:dusty:relay:envelope:v1",
-  "title": "dusty relay envelope, version 1",
-  "description": "Payload on dusty/v1/up/<net>/bridge/<bridge> and dusty/v1/down/<net>/bridge/<bridge>. Code also checks what a schema cannot: text is at most 400 UTF-8 bytes, the whole payload at most 1024 bytes, origin is not a reserved name (relay, viewer), and id/ckey match the fields (see topics.md).",
+  "title": "dusty hub envelope, version 1",
+  "description": "Payload on dusty/v1/up/<net>/bridge/<bridge> and dusty/v1/down/<net>/bridge/<bridge>. Code also checks what a schema cannot: text is at most 400 UTF-8 bytes, the whole payload at most 1024 bytes, origin is not a reserved name (hub, viewer), and id/ckey match the fields (see topics.md).",
   "type": "object",
   "required": ["v", "id", "ckey", "origin", "bridge", "sender", "text", "sent_at", "heard_at", "hops"],
   "properties": {

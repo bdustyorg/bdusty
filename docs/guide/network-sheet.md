@@ -6,7 +6,7 @@ into a git repository. It will hold serial numbers, places and names that identi
 you.
 
 Never write keys or passwords here. Put the `dusty` channel's key and the repeaters'
-admin passwords in your password manager. dusty keeps the relay secret in
+admin passwords in your password manager. dusty keeps the hub secret in
 `~/.config/dusty/secrets.env`.
 
 To make a copy to fill in:
@@ -20,7 +20,7 @@ dusty guide network-sheet --raw > ~/my-network-sheet.md
 | | |
 |---|---|
 | Network name (public) | |
-| Relay host | |
+| Hub host | |
 | Bridge name(s) | |
 | Bridged channel | `dusty` |
 | Other channels published read-only | |

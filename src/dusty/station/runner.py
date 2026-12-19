@@ -39,7 +39,7 @@ log = logging.getLogger("dusty.station")
 
 
 class LocalBus:
-    """A :class:`~dusty.bus.Bus` without a broker, for a station with no relay
+    """A :class:`~dusty.bus.Bus` without a broker, for a station with no hub
     configured: every publish is logged (and kept in ``published``)."""
 
     def __init__(self) -> None:
@@ -66,7 +66,7 @@ class LocalBus:
     def publish(self, topic, payload, retain=False, qos=0) -> bool:
         data = payload.encode("utf-8") if isinstance(payload, str) else bytes(payload)
         self.published.append((topic, data, retain))
-        log.info("local only (no relay): %s %s", topic, data.decode("utf-8", "replace"))
+        log.info("local only (no hub): %s %s", topic, data.decode("utf-8", "replace"))
         return True
 
     def subscribe(self, pattern, callback) -> None:
@@ -79,7 +79,7 @@ class LocalBus:
 class Station:
     """The base station on real time. ``await station.run()`` until ``stop()``.
 
-    ``bus=None`` runs without a relay (:class:`LocalBus`). ``store`` defaults to
+    ``bus=None`` runs without a hub (:class:`LocalBus`). ``store`` defaults to
     SQLite at ``config.db_path``; ``state_file`` to :func:`state_path`
     (``False`` disables it). ``secret(name)`` resolves sensor passwords.
     """
@@ -192,8 +192,8 @@ class Station:
             why = getattr(self.bus, "last_error", "") or "no answer"
             if "authori" in why.lower():
                 why += ("; the secret is wrong or this network was removed: get a new token "
-                        "from the relay operator and run `dusty relay join -`")
-            log.warning("relay not reachable yet (%s); retrying in the background", why)
+                        "from the hub operator and run `dusty hub join -`")
+            log.warning("hub not reachable yet (%s); retrying in the background", why)
 
     async def _radio_keeper(self) -> None:
         """Start the radio (retrying), then watch its connection and restart it if it
@@ -293,9 +293,9 @@ class Station:
             return self.core.on_bus_message(item[1], item[2])
         if kind == "connected":
             if isinstance(self.bus, LocalBus):
-                log.info("no relay configured: running local only (publishes are logged, not sent)")
+                log.info("no hub configured: running local only (publishes are logged, not sent)")
             else:
-                log.info("connected to the relay")
+                log.info("connected to the hub")
             return self.core.on_connected()
         if kind == "event":
             ev = item[1]
@@ -392,7 +392,7 @@ class Station:
     def _write_state(self, running: bool) -> None:
         now = self.clock()
         self._last_state_write = now
-        r = self.cfg.relay
+        r = self.cfg.hub
         data = self.core.snapshot()
         data.update({
             "running": running,
@@ -401,7 +401,7 @@ class Station:
             "process_started_at": self._started_at,
             "bus": {"connected": bool(self.bus.is_connected()),
                     "error": getattr(self.bus, "last_error", ""),
-                    "relay": f"{r.host}:{r.port}" if r.host else "",
+                    "hub": f"{r.host}:{r.port}" if r.host else "",
                     "transport": r.transport if r.host else "local"},
             "config": str(self.cfg.source) if self.cfg.source else "",
         })

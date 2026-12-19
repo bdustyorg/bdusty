@@ -18,7 +18,7 @@ def test_help_lists_every_command(capsys):
     out = capsys.readouterr().out
     for name in cli.COMMANDS:
         assert f"    {name} " in out
-    assert "relayd" not in out   # the relay server is a private plugin
+    assert "hubd" not in out   # the hub server is a private plugin
 
 
 def test_version(capsys):
@@ -30,7 +30,7 @@ def test_version(capsys):
 @pytest.mark.parametrize("argv,name", [
     (["setup"], "setup"), (["doctor"], "doctor"), (["boards", "--json"], "boards"), (["guide", "x"], "guide"),
     (["radio", "info", "--port", "/dev/null"], "radio info"), (["station", "run"], "station run"),
-    (["relay", "status"], "relay status"), (["watch"], "watch"), (["sim", "demo"], "sim demo"),
+    (["hub", "status"], "hub status"), (["watch"], "watch"), (["sim", "demo"], "sim demo"),
     (["add", "cam"], "add"),
 ])
 def test_stubs_say_not_implemented(argv, name, capsys):

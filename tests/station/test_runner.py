@@ -44,13 +44,13 @@ class Rig:
         self.broker = InMemoryBroker(acl=contracts_dir() / "relay" / "acl", users=USERS)
         self.radio = radio or FakeRadio(SCRIPT)
         self.bus = self.broker.client("alpha", "alpha", USERS["alpha"])
-        self.relay = self.broker.client("relay", "relay", USERS["relay"])
+        self.hub = self.broker.client("relay", "relay", USERS["relay"])
         self.viewer = self.broker.client("viewer-1", "viewer", USERS["viewer"])
-        self.seen, self.relay_seen = Inbox(), Inbox()
+        self.seen, self.hub_seen = Inbox(), Inbox()
         self.viewer.subscribe("dusty/v1/up/#", self.seen)
         self.viewer.subscribe("dusty/v1/status/#", self.seen)
-        self.relay.subscribe("dusty/v1/#", self.relay_seen)
-        assert self.viewer.connect() and self.relay.connect()
+        self.hub.subscribe("dusty/v1/#", self.hub_seen)
+        assert self.viewer.connect() and self.hub.connect()
         kw = {"store": MemoryStore(), "state_file": False, "health_every_s": 0.02, **station_kw}
         self.station = Station(self.cfg, self.radio, self.bus, **kw)
 
@@ -122,11 +122,11 @@ def test_last_will_fires_on_an_unclean_drop_and_online_returns_on_reconnect():
     assert seen[1]["state"] == "online" and seen[1]["radio"] == "up"
 
 
-def test_downlink_from_the_relay_is_transmitted():
+def test_downlink_from_the_hub_is_transmitted():
     rig = Rig()
 
     async def scenario(r):
-        r.relay.publish(DOWN, env(text="hi alpha", heard_at=time.time()).to_bytes(), qos=1)
+        r.hub.publish(DOWN, env(text="hi alpha", heard_at=time.time()).to_bytes(), qos=1)
         assert await until(lambda: len(r.radio.sent) == 1)
 
     rig.run(scenario)
@@ -139,19 +139,19 @@ def test_an_echo_of_our_own_send_is_not_sent_back_up():
     rig = Rig(radio=FakeRadio(SCRIPT | {"events": []}, echo_sends=True))
 
     async def scenario(r):
-        r.relay.publish(DOWN, env(text="echo me", heard_at=time.time()).to_bytes(), qos=1)
+        r.hub.publish(DOWN, env(text="echo me", heard_at=time.time()).to_bytes(), qos=1)
         assert await until(lambda: r.station.core.drops_up["own_tx"] == 1)
 
     rig.run(scenario)
     assert rig.seen.topics("dusty/v1/up/") == []
 
 
-def test_notices_from_the_relay_are_counted():
+def test_notices_from_the_hub_are_counted():
     rig = Rig()
 
     async def scenario(r):
         n = wire.Notice("overlap", int(time.time()), bridge="friends", other="bravo")
-        r.relay.publish(NOTICE, n.to_bytes())
+        r.hub.publish(NOTICE, n.to_bytes())
         assert await until(lambda: r.station.core.notices["overlap"] == 1)
 
     rig.run(scenario)
@@ -193,7 +193,7 @@ def test_radio_down_and_up_are_published_in_status():
         radio.connected = False
         assert await until(lambda: r.status()["radio"] == "down")
         seen.append(r.status())
-        r.relay.publish(DOWN, env(heard_at=time.time()).to_bytes())
+        r.hub.publish(DOWN, env(heard_at=time.time()).to_bytes())
         assert await until(lambda: r.station.core.drops_down["radio_down"] == 1)
         radio.connected = True
         assert await until(lambda: r.status()["radio"] == "up")
@@ -213,7 +213,7 @@ def test_radio_that_fails_to_start_is_retried():
     assert radio.fail_starts == 0
 
 
-def test_without_a_relay_publishes_are_only_logged(caplog):
+def test_without_a_hub_publishes_are_only_logged(caplog):
     cfg = make_cfg(limits=FAST)
     radio = FakeRadio(SCRIPT)
     station = Station(cfg, radio, None, store=MemoryStore(), state_file=False)
@@ -229,9 +229,9 @@ def test_without_a_relay_publishes_are_only_logged(caplog):
 
     with caplog.at_level("INFO", logger="dusty.station"):
         asyncio.run(main())
-    assert "local only (no relay): dusty/v1/up/alpha/bridge/friends" in caplog.text
-    assert "no relay configured: running local only" in caplog.text
-    assert "connected to the relay" not in caplog.text
+    assert "local only (no hub): dusty/v1/up/alpha/bridge/friends" in caplog.text
+    assert "no hub configured: running local only" in caplog.text
+    assert "connected to the hub" not in caplog.text
 
 
 def test_state_file_is_written_and_status_reads_it(tmp_path, capsys):
@@ -243,7 +243,7 @@ def test_state_file_is_written_and_status_reads_it(tmp_path, capsys):
     rig = Rig(cfg=cfg, state_file=None, state_every_s=0.05)
 
     async def scenario(r):
-        r.relay.publish(DOWN, env(text="counted", heard_at=time.time()).to_bytes(), qos=1)
+        r.hub.publish(DOWN, env(text="counted", heard_at=time.time()).to_bytes(), qos=1)
         assert await until(lambda: r.station.core.counters["transmitted"] == 1)
         assert await until(lambda: (read_state(state_path(cfg)) or {}).get("running") is True)
 
@@ -256,7 +256,7 @@ def test_state_file_is_written_and_status_reads_it(tmp_path, capsys):
     assert cli.main(["station", "status", "--config", str(cfg_path), "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["state"]["counters"]["transmitted"] == 1 and data["live"] is False
-    assert cli.main(["relay", "status", "--config", str(cfg_path)]) == 0
+    assert cli.main(["hub", "status", "--config", str(cfg_path)]) == 0
     assert "at most 12 transmissions per hour" in capsys.readouterr().out
 
 

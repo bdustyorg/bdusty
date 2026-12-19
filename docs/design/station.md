@@ -1,7 +1,7 @@
 # The base station (owner: T2)
 
 This page covers `dusty.station`, the MeshCore radio adapter and the `dusty station`,
-`dusty relay` and `dusty watch` commands. It is written for T4 (the simulator), which
+`dusty hub` and `dusty watch` commands. It is written for T4 (the simulator), which
 runs the same `StationCore` on a virtual clock, and for anyone changing the station.
 The rules come from PLAN §3.5–3.7 and `docs/design/interfaces.md` §11.
 
@@ -13,10 +13,10 @@ src/dusty/station/
   store.py     TxStore protocol; MemoryStore (simulator), SqliteStore (real runs).
   lines.py     lines.toml uplink patterns (camera lines are view-only).
   runner.py    Station: wires the core to a Radio and a Bus on real time; LocalBus.
-  state.py     the state file that `station status` and `relay status` read.
+  state.py     the state file that `station status` and `hub status` read.
   admin.py     config edits, serial listing, systemd unit text, status reports.
 src/dusty/radio/meshcore.py   MeshcoreRadio: the Radio interface over meshcore 2.3.8.
-src/dusty/commands/{station,relay,watch}.py
+src/dusty/commands/{station,hub,watch}.py
 tests/station/                unit, runner, adapter, CLI and integration tests
 ```
 
@@ -52,7 +52,7 @@ order.
 | `on_readings(node, reading or None)` | the answer to a `RequestReadings` | 0 or 1 `Publish` |
 | `on_bus_message(topic, payload)` | anything on `subscriptions()`; routes to the two below | `[]` |
 | `on_downlink(topic, payload)` | an envelope on `down/<net>/bridge/<b>`: validated and queued, never sent directly | `[]` |
-| `on_notice(topic, payload)` | a relay notice: counted by kind, kept in `last_notices` (last 20) | `[]` |
+| `on_notice(topic, payload)` | a hub notice: counted by kind, kept in `last_notices` (last 20) | `[]` |
 | `on_sent(tx, SendResult)` | the radio's answer to a `Transmit`; failures are counted as `send_<reason>` and not retried | `[]` |
 | `on_connected()` | the bus (re)connected | `Publish` of the retained online status |
 | `on_radio(up, info=None)` | the radio came up or went down; going down drops the queue (`radio_down`) | a status `Publish` if the state changed |
@@ -73,7 +73,7 @@ expires_at, blocked_by)`, with `id` and `ckey` properties.
 
 **Drops.** Every drop is counted in `drops_up` or `drops_down` and, if `on_drop` is
 set, reported as `Drop(direction, reason, id, ckey, origin, bridge, channel, sender,
-text, detail)`. `direction` is `up` (heard, not sent up) or `down` (from the relay,
+text, detail)`. `direction` is `up` (heard, not sent up) or `down` (from the hub,
 not transmitted); fields the core does not know are `""` (an uplink drop has no id
 unless an envelope was built). A callback that raises is logged and ignored. The
 simulator builds its timeline from this hook.
@@ -114,7 +114,7 @@ while True:
 
 `tests/station/kit.py::drain` is this loop, and `test_next_wakeup_never_spins` checks it.
 
-## 2. Uplink (heard on air → relay)
+## 2. Uplink (heard on air → hub)
 
 The checks run in this order, and each one ends the processing of a message:
 
@@ -136,7 +136,7 @@ Direct messages never reach the core. The frozen `Radio` interface has no DM eve
 and `MeshcoreRadio` never subscribes to `CONTACT_MSG_RECV`. So they are never
 published and never relayed (see §9, deviation 1).
 
-## 3. Downlink (relay → air)
+## 3. Downlink (hub → air)
 
 `on_downlink` runs these checks in order:
 
@@ -144,7 +144,7 @@ published and never relayed (see §9, deviation 1).
 |---|---|---|
 | 1 | topic parses, is ours, payload is a valid envelope (id and ckey verified), payload bridge == topic bridge | `invalid` |
 | 2 | the bridge is configured | `unknown_bridge` |
-| 3 | `[relay] transmit = true` | `transmit_off` |
+| 3 | `[hub] transmit = true` | `transmit_off` |
 | 4 | `origin != our network` | `own_origin` |
 | 5 | `now - heard_at <= max_age_s` (120) | `stale` |
 | 6 | the radio is up | `radio_down` |
@@ -177,7 +177,7 @@ slots fit the 1 s window), against about 1 in 2 and 3 in 4 with the old random
 jitter (measured in the simulator, docs/design/sim.md §5). A line longer than the window (SF9 and slower
 at BW62.5) leaves one slot, so two stations on one mesh then usually both transmit.
 v1 supports one base station per mesh and accepts that occasional double
-transmission. The relay's overlap memory, which would send a downlink to only one
+transmission. The hub's overlap memory, which would send a downlink to only one
 network of an overlapping pair, is off by default (interfaces.md §12).
 The defaults and limits of PLAN §3.7 are unchanged.
 It expires at `min(heard_at, now) + max_age_s`, so an origin clock that runs ahead
@@ -241,7 +241,7 @@ cannot keep an item alive. At each `tick()`:
 `radio_down`, `duplicate`, `overlap`, `queue_full`, `rate_limited`, `airtime`, and
 `send_<reason>` for radio failures (`send_radio_error`, `send_timeout`, ...).
 
-`notices`: the relay's notice kinds (`overlap`, `rate_limited`, `rejected`, `info`).
+`notices`: the hub's notice kinds (`overlap`, `rate_limited`, `rejected`, `info`).
 
 ## 5. The store
 
@@ -352,12 +352,12 @@ with a fake `MeshCore` object.
 | Command | What it does |
 |---|---|
 | `dusty station init [--network N] [--port P] [--view CH]... [--fake F] [--config C] [--force]` | Writes or updates `station.toml` (mode 0600, directory 0700) and notes on stderr that the network name is public. It lists serial devices by **name only** (`/dev/serial/by-id`; the hidden `--serial-dir` points tests at a temp dir) and never picks one by itself: on a terminal it asks, otherwise it prints the names and asks for `--port`. |
-| `dusty station run [--config C] [--fake F]` | Runs until SIGINT/SIGTERM. `--fake` is decided before `MeshcoreRadio` is even imported. With a relay it needs `DUSTY_RELAY_SECRET` and logs in as the network name. |
+| `dusty station run [--config C] [--fake F]` | Runs until SIGINT/SIGTERM. `--fake` is decided before `MeshcoreRadio` is even imported. With a hub it needs `DUSTY_HUB_SECRET` and logs in as the network name. |
 | `dusty station status [--config C] [--json]` | Reads the state file and the database, never the radio or the broker. Exits 1 if there is no state yet. |
 | `dusty station install-service [--config C] [--output PATH]` | Prints a systemd user unit, or writes it to `PATH`. It refuses to write inside `~/.config/systemd` and never runs systemctl: it prints the commands instead. |
-| `dusty relay join TOKEN [--channel dusty] [--bridge friends] [--allow-public] [--receive-only] [--transport tcp\|websockets] [--no-tls] [--ca-file F]` | Parses `dusty1:<host>[:<port>]:<network>:<secret>`. The secret goes to `secrets.env` (0600) and is never echoed. `[relay]`, the network and one `[[bridge]]` go to `station.toml`. `Public` is refused without `--allow-public`. A `[[view]]` on the same channel becomes the bridge. |
-| `dusty relay leave` | Deletes the secret and empties `[relay]`; the bridges stay. |
-| `dusty relay status [--json]` | The relay part of the state file: connection, limits, counters, drops, notices. |
+| `dusty hub join TOKEN [--channel dusty] [--bridge friends] [--allow-public] [--receive-only] [--transport tcp\|websockets] [--no-tls] [--ca-file F]` | Parses `dusty1:<host>[:<port>]:<network>:<secret>`. The secret goes to `secrets.env` (0600) and is never echoed. `[hub]`, the network and one `[[bridge]]` go to `station.toml`. `Public` is refused without `--allow-public`. A `[[view]]` on the same channel becomes the bridge. |
+| `dusty hub leave` | Deletes the secret and empties `[hub]`; the bridges stay. |
+| `dusty hub status [--json]` | The hub part of the state file: connection, limits, counters, drops, notices. |
 | `dusty watch [--host H] [--port P] [--transport T] [--no-tls] [--ca-file F] [--network N] [--json]` | The `viewer` login (password from `DUSTY_VIEWER_PASSWORD` or a prompt). Pretty-prints status, bridged, view and sensor messages, or one JSON object per line. |
 
 ## 9. Deviations from the brief, and open questions
@@ -372,10 +372,10 @@ with a fake `MeshCore` object.
    transmit every relayed line.
 3. **Limits survive restarts** (the store is replayed). Without that, a crash loop
    would give a fresh burst of 4 on every start.
-4. **Defaults for `relay join`**: bridge `friends`, channel `dusty`. Extra flags:
+4. **Defaults for `hub join`**: bridge `friends`, channel `dusty`. Extra flags:
    `--bridge`, `--receive-only`, `--ca-file`, and `--json` on the status commands.
-5. `[relay] transmit = false` still subscribes to downlinks, and counts each one as
-   `transmit_off`, so `relay status` shows what would have been sent.
+5. `[hub] transmit = false` still subscribes to downlinks, and counts each one as
+   `transmit_off`, so `hub status` shows what would have been sent.
 6. MeshCore 1.19.0 uses a 32-symbol preamble at SF7, not the assumed 16, so airtime
    is counted 6-12 % low there; its companion text limit is 160 bytes for
    `"<radio name>: " + text`, which a 130-byte line fits (interfaces §16.1, from the

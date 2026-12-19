@@ -1,7 +1,7 @@
 """``dusty sim up``: one simulated mesh with a real ``Station`` against a real broker.
 
 PLAN Phase 1b: the owner's real station (``alpha``, a real radio) talks through
-the local relay stack to a simulated ``bravo``. :class:`LiveSim` runs, on real
+the local hub stack to a simulated ``bravo``. :class:`LiveSim` runs, on real
 time:
 
 * a :class:`~dusty.sim.air.SimAir` for the mesh (scheduled on the asyncio loop);

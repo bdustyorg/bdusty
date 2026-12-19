@@ -2,9 +2,9 @@
 
 dusty links small LoRa radio meshes in different places over the Internet. Each place
 runs [MeshCore](https://github.com/meshcore-dev/MeshCore) on cheap LoRa boards; one
-radio on an always-on computer is the *base station*; a *relay* passes messages
+radio on an always-on computer is the *base station*; a *hub* passes messages
 between base stations. The `dusty` command picks and flashes supported radios,
-configures them, runs the base station and joins the relay. Only one private channel
+configures them, runs the base station and joins the hub. Only one private channel
 is bridged, direct messages never are, relayed messages arrive tagged as
 `[network] Name: text`, and your station strictly limits how much of your airtime the
 Internet may use.
@@ -43,7 +43,7 @@ by `site/build.py`; `dusty guide <page>` prints the same pages in a terminal.
 
 - [What dusty is](docs/guide/index.md) and [Quickstart](docs/guide/quickstart.md)
 - [Hardware](docs/guide/hardware.md): what to buy, and [the boards](docs/guide/boards/index.md)
-- [Base station](docs/guide/base-station.md) and [joining a relay](docs/guide/relay.md)
+- [Base station](docs/guide/base-station.md) and [joining a hub](docs/guide/hub.md)
 - [Repeaters](docs/guide/repeaters.md), [Advanced](docs/guide/advanced.md),
   [Troubleshooting](docs/guide/troubleshooting.md), [Privacy](docs/guide/privacy.md)
 - [First tester checklist](docs/guide/first-tester.md) and a blank
@@ -59,8 +59,8 @@ by `site/build.py`; `dusty guide <page>` prints the same pages in a terminal.
 | `dusty guide [page-or-board]` | the guide in the terminal |
 | `dusty radio flash / config / info` | flash pinned MeshCore firmware; set name, radio preset, channel |
 | `dusty station init / run / status / install-service` | the base station |
-| `dusty relay join - / leave / status` | the station's side of a relay (`join -` reads the token from stdin) |
-| `dusty watch` | read-only view of every network on the relay |
+| `dusty hub join - / leave / status` | the station's side of a hub (`join -` reads the token from stdin) |
+| `dusty watch` | for hub operators: read-only view of every network on the hub |
 | `dusty sim demo` | two simulated meshes, no hardware |
 | `dusty add cam` | install the optional `dusty cam` plugin from `dusty-cam` |
 
@@ -68,13 +68,13 @@ by `site/build.py`; `dusty guide <page>` prints the same pages in a terminal.
 
 | Repository | What |
 |---|---|
-| [dusty](https://github.com/owlmoshpit/dusty) (this one) | the `dusty` CLI, board catalog and firmware lock, base station, relay client, wire contracts, simulator, guide and website, installer |
+| [dusty](https://github.com/owlmoshpit/dusty) (this one) | the `dusty` CLI, board catalog and firmware lock, base station, hub client, wire contracts, simulator, guide and website, installer |
 | [dusty-cam](https://github.com/owlmoshpit/dusty-cam) | wildlife and trail cameras: firmware, phone app, camera contracts, the `dusty cam` plugin, an experimental camera hub |
 | [dusty-hardware](https://github.com/owlmoshpit/dusty-hardware) | CAD and PCB sources for the cameras, including a LoRa hat |
 | [dusty-skywatch](https://github.com/owlmoshpit/dusty-skywatch) | experimental: acoustic aircraft-locating sensor nodes on a custom LoRa link (not MeshCore) |
 
-The relay service is run by the dusty project; its server code is not public. To join,
-ask the relay operator for a join token (see [the relay page](docs/guide/relay.md)).
+The hub service is run by the dusty project; its server code is not public. To join,
+ask the hub operator for a join token (see [the hub page](docs/guide/hub.md)).
 Everything a station needs, including the wire contracts in [`contracts/`](contracts/),
 is in this repository.
 

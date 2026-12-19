@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 
 # Reading order: the site's sidebar, prev/next links and `dusty guide` all use it.
 PAGE_ORDER = (
-    "index", "quickstart", "hardware", "base-station", "relay", "repeaters",
+    "index", "quickstart", "hardware", "base-station", "hub", "repeaters",
     "advanced", "troubleshooting", "privacy", "network-sheet", "first-tester",
 )
 BOARDS_INDEX = "boards/index"
@@ -629,7 +629,7 @@ def register(subparsers) -> None:
     p = subparsers.add_parser(
         "guide", help="read the guide in the terminal (same text as the website)",
         description="Without an argument, list the guide pages and boards. With a page "
-                    "name (quickstart, relay, ...) or a board id (heltec-v4, ...), print it.")
+                    "name (quickstart, hub, ...) or a board id (heltec-v4, ...), print it.")
     p.add_argument("board", nargs="?", metavar="page-or-board",
                    help="a page name or a board id from `dusty boards`; omit to list pages")
     p.add_argument("--raw", action="store_true", help="print the markdown source instead")

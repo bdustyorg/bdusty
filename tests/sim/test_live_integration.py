@@ -1,6 +1,6 @@
 """`dusty sim up|say|down` as real processes against podman mosquitto (owner: T4).
 
-The broker runs the reference ACL with real logins. There is no relay server
+The broker runs the reference ACL with real logins. There is no hub server
 in this repo, so the ``relay`` login is played by the test (publishing a
 downlink directly) or by the public ``LoopbackForwarder`` on an ``MqttBus``.
 """
@@ -48,8 +48,8 @@ def wait(pred, timeout=15.0, step=0.1):
     return bool(pred())
 
 
-def relay_client(b, inbox=None):
-    bus = MqttBus(b.host, b.tcp_port, client_id=f"relay-test-{os.getpid()}", username="relay",
+def hub_client(b, inbox=None):
+    bus = MqttBus(b.host, b.tcp_port, client_id=f"hub-test-{os.getpid()}", username="relay",
                   password=USERS["relay"])
     if inbox is not None:
         bus.subscribe("dusty/v1/#", inbox.append)
@@ -68,7 +68,7 @@ class SimUp:
         self.env = env
         with open(self.log, "w") as out:
             self.proc = subprocess.Popen(
-                [str(DUSTY), "sim", "up", "--network", network, "--relay", f"127.0.0.1:{port}",
+                [str(DUSTY), "sim", "up", "--network", network, "--hub", f"127.0.0.1:{port}",
                  "--transport", transport, "--no-tls"],
                 stdout=out, stderr=subprocess.STDOUT, env=env)
         self.sock = control.socket_path(network)
@@ -98,7 +98,7 @@ class SimUp:
 @pytest.mark.parametrize("transport", ["tcp", "websockets"])
 def test_sim_up_say_downlink_and_down_against_a_real_broker(broker, state, transport):
     inbox: list = []
-    relay = relay_client(broker, inbox)
+    hub = hub_client(broker, inbox)
     sim = SimUp(broker, "bravo", state, transport)
     try:
         sim.wait_online()
@@ -113,7 +113,7 @@ def test_sim_up_say_downlink_and_down_against_a_real_broker(broker, state, trans
 
         now = int(time.time())
         env = wire.Envelope.create("alpha", "friends", "Ann", "hi bravo", now - 1, now)
-        relay.publish("dusty/v1/down/bravo/bridge/friends", env.to_bytes(), qos=1)
+        hub.publish("dusty/v1/down/bravo/bridge/friends", env.to_bytes(), qos=1)
         assert wait(lambda: sim.status().get("station_sent") == ["[alpha] Ann: hi bravo"]), sim.output()
         assert wait(lambda: sim.status().get("heard", {}).get("Bob") == ["BaseStation: [alpha] Ann: hi bravo"])
 
@@ -127,7 +127,7 @@ def test_sim_up_say_downlink_and_down_against_a_real_broker(broker, state, trans
         assert "dusty sim up: bravo stopped." in out
     finally:
         sim.kill()
-        relay.close()
+        hub.close()
 
 
 def test_two_sim_meshes_talk_through_the_loopback_forwarder_on_a_real_broker(broker, state):

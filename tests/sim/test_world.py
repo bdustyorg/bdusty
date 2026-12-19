@@ -44,7 +44,7 @@ def test_stations_stay_inside_their_topics_under_the_reference_acl():
     alpha = world.station("alpha").bus
     env = wire.Envelope.create("alpha", "friends", "Ann", "hi", int(world.clock()), int(world.clock()))
     for topic in ("dusty/v1/up/bravo/bridge/friends",       # another network's uplink
-                  "dusty/v1/down/bravo/bridge/friends",     # a downlink (relay only)
+                  "dusty/v1/down/bravo/bridge/friends",     # a downlink (hub only)
                   "dusty/v1/notice/bravo",
                   "dusty/v1/status/bravo"):
         alpha.publish(topic, env.to_bytes())
@@ -106,7 +106,7 @@ class RecordingForwarder:
         return []
 
 
-def test_forwarder_seam_takes_any_relay_core_with_on_message_and_tick():
+def test_forwarder_seam_takes_any_hub_core_with_on_message_and_tick():
     world = world_with(forwarder=RecordingForwarder)
     world.at(0, lambda: world.user("Ann").say("dusty", "through the seam"))
     world.at(30, lambda: world.user("Bob").say("dusty", "blocked by policy"))
@@ -119,7 +119,7 @@ def test_forwarder_seam_takes_any_relay_core_with_on_message_and_tick():
     assert world.station("bravo").core.notices["rejected"] == 1        # its notice reached bravo
     nf = world.timeline.of(tl.NOT_FORWARDED)
     assert len(nf) == 1 and nf[0].reason == "test_policy"
-    assert world.timeline.of(tl.RELAY_NOTICE)[0].to == ("bravo",)
+    assert world.timeline.of(tl.HUB_NOTICE)[0].to == ("bravo",)
     assert world.timeline.of(tl.NOTICE, network="bravo")[0].reason == "rejected"
 
 
@@ -141,8 +141,9 @@ def test_world_building_rules():
     alpha = world.add_mesh("alpha")
     with pytest.raises(ValueError):
         world.add_mesh("alpha")
-    with pytest.raises(ValueError):
-        world.add_mesh("relay")
+    for reserved in ("relay", "hub", "recorder"):
+        with pytest.raises(ValueError):
+            world.add_mesh(reserved)
     st1 = world.add_station(alpha)
     st2 = world.add_station(alpha, radio_name="BaseStation2")
     assert (st1.network, st2.network) == ("alpha", "alpha2")

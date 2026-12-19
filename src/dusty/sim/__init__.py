@@ -5,7 +5,7 @@
   handheld that a simulated person types on.
 - :class:`SimWorld` (``world``): N meshes, real ``StationCore``s, an
   ``InMemoryBroker`` with the reference ACL, a forwarder, a virtual clock.
-- :class:`LoopbackForwarder` (``forwarder``): the public demo forwarder. Not a relay.
+- :class:`LoopbackForwarder` (``forwarder``): the public demo forwarder. Not a hub.
 - ``demo``: ``dusty sim demo``. ``live`` and ``control``: ``dusty sim up/say/down``.
 
 Importing this package never imports ``meshcore`` or ``paho``.

@@ -60,7 +60,7 @@ def build(seed: int | str = 1, *, loss: float = 0.0, repeaters: int = 0) -> SimW
     return world
 
 
-FORWARDER = "demo forwarder"    # never "relay": the hosted relay is a separate service
+FORWARDER = "demo forwarder"    # never "hub": the hosted hub is a separate service
 
 
 def header(world: SimWorld) -> list[str]:
@@ -134,8 +134,8 @@ def run(seed: int | str = 1, *, loss: float = 0.0, repeaters: int = 0,
     for line in header(world):
         out(line)
     world.timeline.sinks.append(
-        lambda e: e.kind != tl.STATUS and out(tl.describe(e, start=world.clock.start, relay=FORWARDER,
-                                                          relay_where="fwd")))
+        lambda e: e.kind != tl.STATUS and out(tl.describe(e, start=world.clock.start, hub=FORWARDER,
+                                                          hub_where="fwd")))
     world.run_for(RUN_FOR_S)
     lines, problems = summary(world)
     for line in lines:

@@ -46,7 +46,7 @@ network.
   (`DUSTY_CONFIG_DIR=~/.config/dusty-cabin`) so each keeps its own `station.toml`
   and `secrets.env` (its own join token) and its own radio.
 - **Two stations in one mesh**: avoid it. See
-  [Relay](relay.md#two-base-stations-in-one-mesh).
+  [Hub](hub.md#two-base-stations-in-one-mesh).
 
 ## Cameras
 
@@ -55,17 +55,17 @@ plugin (`dusty cam`) into this install; run it again after reinstalling dusty.
 Camera report lines on the mesh are never bridged to other meshes; the station
 publishes them read-only.
 
-## A simulated mesh against a relay
+## A simulated mesh against a hub
 
 `dusty sim up`, `dusty sim say` and `dusty sim down` run one simulated mesh, with
-the real station code, against a real relay. They are for testing a relay; you need
+the real station code, against a real hub. They are for testing a hub; you need
 a join token for the simulated network. See `dusty sim up --help`.
 
 ## Sensor telemetry
 
 MeshCore nodes can report readings such as temperature, humidity and battery voltage.
 The base station can ask a node for its readings on a schedule and publish them
-read-only to the relay, where `dusty watch` shows them. Add a `[[sensor]]` section to
+read-only to the hub, where the hub operator can see them. Add a `[[sensor]]` section to
 `station.toml` for each node:
 
 ```toml
@@ -82,16 +82,16 @@ Readings are never transmitted on other meshes.
 
 ## Read-only channels
 
-To let viewers on the relay read a channel without bridging it, list it as a view:
+To publish a channel to the hub without bridging it, list it as a view:
 
 ```toml
 [[view]]
 channel = "Family"
 ```
 
-The station publishes what it hears on that channel to the relay, read-only. Nothing
+The station publishes what it hears on that channel to the hub, read-only. Nothing
 is ever transmitted from it, and other meshes don't get it on their air. Remember that
-the relay operator, and anyone with the viewer password, can read it.
+the hub operator can read it.
 
 ## Receive only
 
@@ -99,11 +99,11 @@ To hear other meshes without your station ever transmitting what they send, set 
 in `station.toml`:
 
 ```toml
-[relay]
+[hub]
 transmit = false
 ```
 
-Your mesh's messages still go up to the relay; nothing comes back down onto your air.
+Your mesh's messages still go up to the hub; nothing comes back down onto your air.
 
 ## Custom radio presets
 

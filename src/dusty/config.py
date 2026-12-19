@@ -22,7 +22,8 @@ from .radio.base import channel_key, is_public_channel
 
 # --- paths ----------------------------------------------------------------------
 
-SECRET_RELAY = "DUSTY_RELAY_SECRET"        # the station's broker password (username = network)
+SECRET_HUB = "DUSTY_HUB_SECRET"          # the station's broker password (username = network)
+OLD_SECRET_HUB = "DUSTY_RELAY_SECRET"    # its name before the server was called the hub
 SECRET_VIEWER = "DUSTY_VIEWER_PASSWORD"    # the read-only `viewer` login, for `dusty watch`
 VIEWER_USERNAME = "viewer"
 
@@ -76,19 +77,19 @@ class RadioConfig:
 
 
 @dataclass(frozen=True)
-class RelayConfig:
-    host: str = ""                  # "" -> no relay: the station runs local only
+class HubLink:
+    host: str = ""                  # "" -> no hub: the station runs local only
     port: int = 443
     transport: str = "websockets"   # "websockets" | "tcp"
     tls: bool = True
     path: str = "/mqtt"             # WebSocket path
-    ca_file: str = ""               # only for a self-signed relay
+    ca_file: str = ""               # only for a self-signed hub
     transmit: bool = True           # false: receive-only, downlinks are never transmitted
 
 
 @dataclass(frozen=True)
 class BridgeConfig:
-    name: str                       # relay-side bridge name (topic level)
+    name: str                       # hub-side bridge name (topic level)
     channel: str                    # local MeshCore channel name
     allow_public: bool = False      # required to bridge the "Public" channel
 
@@ -114,7 +115,7 @@ class LimitsConfig:
     tx_min_interval_s: float = 5.0  # minimum gap between transmissions
     airtime_pct: float = 1.0        # share of each hour the Internet may use, percent
     queue_max: int = 10             # transmit queue length; oldest dropped
-    max_age_s: float = 120.0        # drop a downlink older than this (relay heard_at)
+    max_age_s: float = 120.0        # drop a downlink older than this (hub heard_at)
     tx_delay_s: float = 2.0         # wait before transmitting a downlink (overlap check)
     tx_jitter_s: float = 1.0        # plus up to this much random jitter
     heard_dedup_size: int = 1000    # LRU of heard message ids
@@ -130,7 +131,7 @@ class StationConfig:
     network: str
     station: StationSection = field(default_factory=StationSection)
     radio: RadioConfig = field(default_factory=RadioConfig)
-    relay: RelayConfig = field(default_factory=RelayConfig)
+    hub: HubLink = field(default_factory=HubLink)
     bridges: tuple[BridgeConfig, ...] = ()
     views: tuple[ViewConfig, ...] = ()
     sensors: tuple[SensorConfig, ...] = ()
@@ -138,8 +139,8 @@ class StationConfig:
     source: Path | None = None      # the file it was loaded from, if any
 
     @property
-    def relay_enabled(self) -> bool:
-        return bool(self.relay.host)
+    def hub_enabled(self) -> bool:
+        return bool(self.hub.host)
 
     @property
     def db_path(self) -> Path:
@@ -163,7 +164,7 @@ class StationConfig:
 # --- loading ---------------------------------------------------------------------
 
 _SECRET_KEY = re.compile(r"(password|secret|token|passwd|psk)", re.I)
-_TOP_KEYS = {"network", "station", "radio", "relay", "bridge", "view", "sensor", "limits"}
+_TOP_KEYS = {"network", "station", "radio", "hub", "bridge", "view", "sensor", "limits"}
 
 
 def _reject_secret_keys(d: Any, where: str) -> None:
@@ -215,6 +216,9 @@ def from_dict(d: dict, base_dir: Path | None = None, source: Path | None = None)
     if not isinstance(d, dict):
         raise ConfigError("config must be a table")
     _reject_secret_keys(d, "")
+    if "relay" in d:
+        raise ConfigError("[relay] is now called [hub]: rename that section in the file "
+                          "(the settings inside it stay the same)")
     for k in d:
         if k not in _TOP_KEYS:
             raise ConfigError(f"unknown top-level key {k!r} (known: {', '.join(sorted(_TOP_KEYS))})")
@@ -234,16 +238,16 @@ def from_dict(d: dict, base_dir: Path | None = None, source: Path | None = None)
     if radio.fake and base_dir is not None and not Path(radio.fake).expanduser().is_absolute():
         radio = RadioConfig(radio.serial_port, radio.baudrate, str(base_dir / radio.fake))
 
-    relay = _section(RelayConfig, d.get("relay", {}), "[relay]")
+    hub = _section(HubLink, d.get("hub", {}), "[hub]")
     from .bus import TRANSPORTS
-    if relay.transport not in TRANSPORTS:
-        raise ConfigError(f"[relay].transport: must be one of {', '.join(TRANSPORTS)}")
-    if not 1 <= relay.port <= 65535:
-        raise ConfigError("[relay].port: must be 1-65535")
-    if relay.host and not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", relay.host):
-        raise ConfigError("[relay].host: a host name or IPv4 address, without scheme or port")
-    if not relay.path.startswith("/"):
-        raise ConfigError("[relay].path: must start with '/'")
+    if hub.transport not in TRANSPORTS:
+        raise ConfigError(f"[hub].transport: must be one of {', '.join(TRANSPORTS)}")
+    if not 1 <= hub.port <= 65535:
+        raise ConfigError("[hub].port: must be 1-65535")
+    if hub.host and not re.fullmatch(r"[A-Za-z0-9.-]{1,253}", hub.host):
+        raise ConfigError("[hub].host: a host name or IPv4 address, without scheme or port")
+    if not hub.path.startswith("/"):
+        raise ConfigError("[hub].path: must start with '/'")
 
     bridges = tuple(_section(BridgeConfig, b, f"[[bridge]] #{i + 1}", ("name", "channel"))
                     for i, b in enumerate(_array(d, "bridge")))
@@ -289,7 +293,7 @@ def from_dict(d: dict, base_dir: Path | None = None, source: Path | None = None)
         if s.every_minutes < 5:
             raise ConfigError(f"{where}.every_minutes: at least 5 (airtime)")
     _check_limits(limits)
-    return StationConfig(network=network, station=station, radio=radio, relay=relay,
+    return StationConfig(network=network, station=station, radio=radio, hub=hub,
                          bridges=bridges, views=views, sensors=sensors, limits=limits, source=source)
 
 
@@ -308,7 +312,7 @@ def _check_channel_name(name: str, where: str) -> None:
 def _check_limits(lim: LimitsConfig) -> None:
     for name in ("tx_per_hour", "tx_burst", "queue_max", "heard_dedup_size", "own_tx_memory"):
         if getattr(lim, name) < 1:
-            raise ConfigError(f"[limits].{name}: must be at least 1 (use [relay] transmit = false to stop sending)")
+            raise ConfigError(f"[limits].{name}: must be at least 1 (use [hub] transmit = false to stop sending)")
     for name in ("tx_min_interval_s", "max_age_s", "tx_delay_s", "tx_jitter_s", "own_tx_ttl_s",
                  "downlink_dedup_s", "overlap_window_s"):
         if getattr(lim, name) < 0:
@@ -356,7 +360,7 @@ def to_toml(cfg: StationConfig) -> str:
     """Serialise a config so that ``loads(to_toml(cfg)) == cfg`` (source aside).
     Values equal to the defaults are written too, so the file is self-describing."""
     out = [f"network = {_toml_value(cfg.network)}", ""]
-    for name, obj in (("station", cfg.station), ("radio", cfg.radio), ("relay", cfg.relay)):
+    for name, obj in (("station", cfg.station), ("radio", cfg.radio), ("hub", cfg.hub)):
         out.append(f"[{name}]")
         out += [f"{f.name} = {_toml_value(getattr(obj, f.name))}" for f in fields(obj)]
         out.append("")
@@ -421,6 +425,13 @@ def get_secret(name: str, path: str | Path | None = None) -> str:
     return read_secrets_file(path).get(name, "")
 
 
+def no_hub_secret_hint(path: str | Path | None = None) -> str:
+    """What to do when there is no hub secret: rename the old one, or join."""
+    if get_secret(OLD_SECRET_HUB, path):
+        return f"{OLD_SECRET_HUB} is now called {SECRET_HUB}: rename it where you set it"
+    return "run `dusty hub join -` and paste your token"
+
+
 def write_secret(name: str, value: str, path: str | Path | None = None) -> Path:
     """Set ``name=value`` in secrets.env (atomic, mode 0600, other lines kept)."""
     if not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
@@ -466,9 +477,9 @@ _TOKEN_HOST = re.compile(r"\A[A-Za-z0-9.-]{1,253}\Z")
 
 @dataclass(frozen=True)
 class JoinToken:
-    """``dusty1:<host>[:<port>]:<network>:<secret>``, made by the relay operator.
+    """``dusty1:<host>[:<port>]:<network>:<secret>``, made by the hub operator.
 
-    No port means 443 over WebSocket with TLS (the hosted relay). The secret
+    No port means 443 over WebSocket with TLS (the hosted hub). The secret
     is the network's broker password: URL-safe base64 characters, 16-128 long.
     """
 
@@ -506,8 +517,8 @@ def parse_join_token(token: str) -> JoinToken:
 
 
 __all__ = [
-    "BridgeConfig", "ConfigError", "JoinToken", "LimitsConfig", "RadioConfig", "RelayConfig",
-    "SECRET_RELAY", "SECRET_VIEWER", "SensorConfig", "StationConfig", "StationSection",
+    "BridgeConfig", "ConfigError", "JoinToken", "LimitsConfig", "RadioConfig", "HubLink",
+    "SECRET_HUB", "SECRET_VIEWER", "SensorConfig", "StationConfig", "StationSection",
     "TOKEN_PREFIX", "VIEWER_USERNAME", "ViewConfig", "cache_dir", "config_dir", "delete_secret",
     "from_dict", "get_secret", "load", "loads", "parse_join_token", "read_secrets_file",
     "secrets_file_is_private", "secrets_path", "state_dir", "station_config_path", "to_toml",

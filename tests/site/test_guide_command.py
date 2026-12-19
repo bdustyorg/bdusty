@@ -102,12 +102,12 @@ def test_every_page_renders_as_text():
 
 
 def test_render_text_basics():
-    md = ("# Title\n\nSome *text* with `code` and a [link](relay.md#x) and "
+    md = ("# Title\n\nSome *text* with `code` and a [link](hub.md#x) and "
           "[site](https://example.org).\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n"
           "```sh\ndusty doctor\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
     out = g.render_text(md, "index", width=200)
     assert "Title\n=====" in out
-    assert "Some text with `code` and a link (dusty guide relay) and site (https://example.org)." in out
+    assert "Some text with `code` and a link (dusty guide hub) and site (https://example.org)." in out
     assert "- one\n- two\n  - nested" in out
     assert "1. first\n2. second" in out
     assert "    dusty doctor" in out
@@ -116,17 +116,17 @@ def test_render_text_basics():
 
 def test_resolve_link():
     r = g.resolve_link
-    assert r("relay.md", "index") == g.Link("page", "relay")
-    assert r("../relay.md#x", "boards/heltec-v4") == g.Link("page", "relay", "x")
+    assert r("hub.md", "index") == g.Link("page", "hub")
+    assert r("../hub.md#x", "boards/heltec-v4") == g.Link("page", "hub", "x")
     assert r("boards/rak4631.md", "hardware") == g.Link("board", "rak4631")
     assert r("rak4631.md", "boards/heltec-v4") == g.Link("board", "rak4631")
     assert r("boards/index.md", "hardware") == g.Link("board", "index")
-    assert r("#here", "relay") == g.Link("anchor", "relay", "here")
-    assert r("https://example.org", "relay").kind == "external"
-    repo = r("../../examples/station.example.toml", "relay")
+    assert r("#here", "hub") == g.Link("anchor", "hub", "here")
+    assert r("https://example.org", "hub").kind == "external"
+    repo = r("../../examples/station.example.toml", "hub")
     assert repo == g.Link("repo", "https://github.com/owlmoshpit/dusty/blob/main/examples/station.example.toml")
     with pytest.raises(ValueError):
-        r("../../../outside.txt", "relay")
+        r("../../../outside.txt", "hub")
 
 
 def test_page_text_helper_for_setup():
@@ -181,7 +181,7 @@ def _walk(argv):
 @pytest.mark.parametrize("where,kind,line", _guide_commands())
 def test_guide_commands_match_the_cli(where, kind, line):
     argv = shlex.split(line)[1:]
-    if argv[:1] in (["cam"], ["relayd"]):
+    if argv[:1] in (["cam"], ["hubd"]):
         pytest.skip("plugin command")
     if " / " in line:
         pytest.skip("a summary line, not a command")

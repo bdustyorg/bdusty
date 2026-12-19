@@ -1,4 +1,4 @@
-"""Payloads on the relay topics, message ids, the on-air format and the loop marker.
+"""Payloads on the hub topics, message ids, the on-air format and the loop marker.
 
 Contract: contracts/relay/ (topics.md, *.schema.json) and the golden vectors in
 contracts/vectors/relay_*.json, which tests replay. docs/design/interfaces.md
@@ -49,7 +49,7 @@ class WireError(ValueError):
     """A payload that does not follow the contract."""
 
 
-EnvelopeError = WireError  # the name used in docs and by the relay
+EnvelopeError = WireError  # the name used in docs and by the hub
 
 
 # --- ids --------------------------------------------------------------------
@@ -80,7 +80,7 @@ def content_key(sender: str, sent_at: int, text: str, heard_at: int) -> str:
 # --- on-air text ------------------------------------------------------------
 
 def has_marker(text: str) -> bool:
-    """True if ``text`` starts with a ``[net] `` marker: it came from (or imitates) the relay."""
+    """True if ``text`` starts with a ``[net] `` marker: it came from (or imitates) the hub."""
     return bool(MARKER_RE.match(text))
 
 
@@ -261,7 +261,7 @@ class Envelope:
         return to_json(self).encode("utf-8")
 
     def with_origin(self, origin: str) -> "Envelope":
-        """Copy with ``origin`` replaced and the id NOT recomputed (the relay's check)."""
+        """Copy with ``origin`` replaced and the id NOT recomputed (the hub's check)."""
         return replace(self, origin=origin)
 
 
@@ -350,10 +350,10 @@ def _check_status(d: dict) -> None:
 
 @dataclass(frozen=True)
 class Notice:
-    """Relay -> station on ``notice/<net>``. Receivers treat an unknown ``kind`` as ``info``."""
+    """Hub -> station on ``notice/<net>``. Receivers treat an unknown ``kind`` as ``info``."""
 
     kind: str                # "rate_limited" | "overlap" | "rejected" | "info"
-    at: int                  # relay clock, unix seconds
+    at: int                  # hub clock, unix seconds
     bridge: str = ""         # the bridge concerned, if any
     other: str = ""          # the other network (overlap), if any
     id: str = ""             # the envelope id concerned, if any

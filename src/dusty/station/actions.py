@@ -37,7 +37,7 @@ class Transmit:
     not_before: float
     id: str = ""            # envelope id
     ckey: str = ""          # envelope content key
-    bridge: str = ""        # relay-side bridge name
+    bridge: str = ""        # hub-side bridge name
     origin: str = ""        # network that heard the message first
     airtime_s: float = 0.0  # estimated time on air, already charged to the budget
 

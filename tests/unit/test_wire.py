@@ -28,10 +28,10 @@ def test_zero_sent_at_is_kept_raw_in_the_envelope():
     assert e.id == wire.message_id("bravo", "friends", "Bob", 1765100010, "at the trailhead", 1765100017)
 
 
-def test_relay_origin_check_detects_a_forged_origin():
+def test_hub_origin_check_detects_a_forged_origin():
     e = env()
     assert e.with_origin("bravo").expected_id() == e.id
-    forged = e.with_origin("alpha")          # what the relay does with topic up/alpha/...
+    forged = e.with_origin("alpha")          # what the hub does with topic up/alpha/...
     assert forged.expected_id() != forged.id
     with pytest.raises(wire.WireError):
         wire.validate(forged)

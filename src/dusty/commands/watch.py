@@ -1,5 +1,7 @@
 # owner: T2
-"""`dusty watch`: read-only view of a relay with the `viewer` login.
+"""`dusty watch`: the hub operator's read-only view, with the `viewer` login.
+
+That login sees every network's messages, so its password stays with the operator.
 
 The viewer login can read ``up/#`` and ``status/#`` and write nothing, so a
 leaked viewer password can never make a radio transmit.
@@ -14,18 +16,19 @@ from typing import Callable, TextIO
 
 
 def register(subparsers) -> None:
-    p = subparsers.add_parser("watch", help="read-only view of every network on a relay",
+    p = subparsers.add_parser("watch", help="for hub operators: read-only view of every network",
                               description="Print status, bridged, view-only and sensor messages "
-                                          "from every network on a relay (login `viewer`, password "
-                                          "from DUSTY_VIEWER_PASSWORD or secrets.env). Ctrl-C stops.")
-    p.add_argument("--host", help="relay host (default: from station.toml)")
+                                          "from every network on a hub. For the hub's operator: it needs "
+                                          "the `viewer` password, which shows everyone's messages ("
+                                          "DUSTY_VIEWER_PASSWORD or secrets.env). Ctrl-C stops.")
+    p.add_argument("--host", help="hub host (default: from station.toml)")
     p.add_argument("--port", type=int, help="default 443 (or the port in station.toml)")
     p.add_argument("--transport", choices=["websockets", "tcp"], help="default websockets")
     p.add_argument("--no-tls", action="store_true", help="plain connection (local testing only)")
-    p.add_argument("--ca-file", help="CA certificate, only for a self-signed relay")
+    p.add_argument("--ca-file", help="CA certificate, only for a self-signed hub")
     p.add_argument("--network", help="only this network")
     p.add_argument("--json", action="store_true", help="one JSON object per line")
-    p.add_argument("--config", help="station.toml to take the relay host from")
+    p.add_argument("--config", help="station.toml to take the hub host from")
     p.set_defaults(func=run)
 
 
@@ -40,7 +43,7 @@ def _hhmm(ts) -> str:
 
 
 def format_message(topic: str, payload: bytes) -> str | None:
-    """One line for a relay message, or None if it is not something a viewer shows."""
+    """One line for a hub message, or None if it is not something a viewer shows."""
     from dusty import topics, wire
 
     try:
@@ -127,10 +130,10 @@ def run(args, wait: Callable[[threading.Event], None] | None = None) -> int:
             cfg = C.load(path)
         except C.ConfigError:
             cfg = None
-        if cfg is None or not cfg.relay_enabled:
-            print("dusty: give the relay with --host (no relay in station.toml)", file=sys.stderr)
+        if cfg is None or not cfg.hub_enabled:
+            print("dusty: give the hub with --host (no hub in station.toml)", file=sys.stderr)
             return 2
-        r = cfg.relay
+        r = cfg.hub
         host = r.host
         port = port or r.port
         transport = transport or r.transport

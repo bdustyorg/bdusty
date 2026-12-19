@@ -51,7 +51,7 @@ ConnectCallback = Callable[[], None]
 
 @runtime_checkable
 class Bus(Protocol):
-    """What station, relay, viewer and simulator code may use. Nothing else."""
+    """What station, hub, viewer and simulator code may use. Nothing else."""
 
     def set_will(self, topic: str, payload: bytes | str, retain: bool = True, qos: int = 1) -> None:
         """Last will, published by the broker if this client drops without close().
@@ -516,17 +516,17 @@ class MqttBus:
                     with ctx.wrap_socket(s, server_hostname=self.host):
                         pass
         except ssl.SSLCertVerificationError as e:
-            return (f"the relay's certificate is not trusted ({e.verify_message}); check the "
-                    "computer's clock, or give --ca-file for a self-signed relay")
+            return (f"the hub's certificate is not trusted ({e.verify_message}); check the "
+                    "computer's clock, or give --ca-file for a self-signed hub")
         except ssl.SSLError as e:
-            return f"TLS failed ({e.reason or e}); is this the relay's TLS port?"
+            return f"TLS failed ({e.reason or e}); is this the hub's TLS port?"
         except ConnectionRefusedError:
             return f"connection refused: nothing listens on {self.host}:{self.port}"
         except TimeoutError:
             return f"no answer from {self.host}:{self.port} within {timeout:.0f} s"
         except OSError as e:
             return str(e)
-        return "the relay host answers, but its MQTT service does not (broker down, or a wrong path)"
+        return "the hub host answers, but its MQTT service does not (broker down, or a wrong path)"
 
     def close(self, timeout: float = 5.0) -> None:
         with self._lock:

@@ -144,11 +144,11 @@ doesn't work:
 Check, in order:
 
 1. `dusty station status`: is the radio up, and is the station running?
-2. `dusty relay status`: is the station connected to the relay? Has it received
+2. `dusty hub status`: is the station connected to the hub? Has it received
    anything? Did it drop messages, and why (rate limit, airtime, too old, overlap)?
-3. Is `transmit = false` set under `[relay]` in `station.toml`? Then nothing is ever
+3. Is `transmit = false` set under `[hub]` in `station.toml`? Then nothing is ever
    transmitted.
-4. Is your network on the bridge? The relay operator must add it; ask them.
+4. Is your network on the bridge? The hub operator must add it; ask them.
 
 ## Your messages don't reach other meshes
 
@@ -157,22 +157,22 @@ Check, in order:
   already relayed is never sent up.
 - Does `dusty station status` show the message as heard? If not, the base radio didn't
   hear it: check range and the channel key.
-- Does `dusty relay status` show a rate-limit or overlap notice from the relay?
+- Does `dusty hub status` show a rate-limit or overlap notice from the hub?
 
-## The station can't connect to the relay
+## The station can't connect to the hub
 
-The station log says `relay not reachable yet (...)`, and `dusty relay status` shows
+The station log says `hub not reachable yet (...)`, and `dusty hub status` shows
 `not connected (...)`. The text in brackets says why:
 
-- **"Not authorized"**: the secret is wrong or your network was removed. Ask the relay
-  operator for a new token and run `dusty relay join` again.
+- **"Not authorized"**: the secret is wrong or your network was removed. Ask the hub
+  operator for a new token and run `dusty hub join` again.
 - **"no answer" or "connection refused"**: check the computer's Internet connection,
-  and that it can reach the relay host on port 443 (some networks block unusual
-  traffic; the relay uses the same port as web pages).
+  and that it can reach the hub host on port 443 (some networks block unusual
+  traffic; the hub uses the same port as web pages).
 - **"certificate is not trusted"**: check that the computer's clock is right
   (`timedatectl` on Linux).
 
-After a relay restart the station reconnects by itself within about 30 seconds.
+After a hub restart the station reconnects by itself within about 30 seconds.
 
 ## Still stuck
 

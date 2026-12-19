@@ -1,7 +1,7 @@
 """PLAN §5.3 end-to-end cases that involve one station only: 5, 10, 14, 15, 16.
 
 The multi-station cases (1-4, 6-9, 11-13) are the simulator's (T4) and the private
-relay's. Cases 7 and 8 also have station-level tests in test_limits.py.
+hub's. Cases 7 and 8 also have station-level tests in test_limits.py.
 """
 
 from __future__ import annotations
@@ -33,14 +33,14 @@ class Inbox(list):
 
 
 def run_station(cfg, scenario, clock=None, radio=None):
-    """Run ``scenario(station, radio, broker, relay, inbox)`` against a live Station."""
+    """Run ``scenario(station, radio, broker, hub, inbox)`` against a live Station."""
     b = broker()
     radio = radio or FakeRadio(SCRIPT, clock=clock or __import__("time").time)
     bus = b.client("alpha", "alpha", USERS["alpha"])
-    relay = b.client("relay", "relay", USERS["relay"])
+    hub = b.client("relay", "relay", USERS["relay"])
     inbox = Inbox()
-    relay.subscribe("dusty/v1/#", inbox)
-    assert relay.connect()
+    hub.subscribe("dusty/v1/#", inbox)
+    assert hub.connect()
 
     async def main():
         station = Station(cfg, radio, bus, store=MemoryStore(), state_file=False,
@@ -48,7 +48,7 @@ def run_station(cfg, scenario, clock=None, radio=None):
         task = asyncio.create_task(station.run())
         await asyncio.wait_for(station.ready.wait(), 5)
         try:
-            await scenario(station, radio, b, relay, inbox)
+            await scenario(station, radio, b, hub, inbox)
         finally:
             await station.stop()
             await task
@@ -61,7 +61,7 @@ def run_station(cfg, scenario, clock=None, radio=None):
 def test_case05_hand_typed_marker_is_not_sent_up():
     cfg = make_cfg(limits=FAST)
 
-    async def scenario(station, radio, b, relay, inbox):
+    async def scenario(station, radio, b, hub, inbox):
         await radio.hear("dusty", "Ann", "[x] I typed this to look relayed")
         await radio.hear("dusty", "Ann", "[bravo] Bob: so did I")
         await radio.hear("dusty", "Ann", "a normal line")
@@ -81,7 +81,7 @@ def test_case05_station_level_publishes():
     cfg = make_cfg(limits=FAST)
     seen = {}
 
-    async def scenario(station, radio, b, relay, inbox):
+    async def scenario(station, radio, b, hub, inbox):
         await radio.hear("dusty", "Ann", "[x] not up")
         await radio.hear("dusty", "Ann", "up")
         assert await until(lambda: len(inbox.topics("dusty/v1/up/")) == 1)
@@ -97,17 +97,17 @@ def test_case10_station_offline_for_ten_minutes_no_burst_on_reconnect():
     cfg = make_cfg(limits=FAST)
     result = {}
 
-    async def scenario(station, radio, b, relay, inbox):
+    async def scenario(station, radio, b, hub, inbox):
         old = [env(text=f"while away {i}", heard_at=clock()) for i in range(5)]
         b.drop(station.bus)                                 # the station's Internet goes away
         assert await until(lambda: json.loads(b.retained["dusty/v1/status/alpha"])["state"] == "offline")
-        for e in old:                                       # the relay forwards while we are away
-            relay.publish(DOWN, e.to_bytes(), qos=1)
+        for e in old:                                       # the hub forwards while we are away
+            hub.publish(DOWN, e.to_bytes(), qos=1)
         clock.advance(600)
         b.reconnect(station.bus)
         assert await until(lambda: json.loads(b.retained["dusty/v1/status/alpha"])["state"] == "online")
-        for e in old:                                       # even a relay that replays them
-            relay.publish(DOWN, e.to_bytes(), qos=1)
+        for e in old:                                       # even a hub that replays them
+            hub.publish(DOWN, e.to_bytes(), qos=1)
         assert await until(lambda: station.core.drops_down["stale"] == 5)
         await asyncio.sleep(0.1)
         result["sent"] = list(radio.sent)
@@ -118,13 +118,13 @@ def test_case10_station_offline_for_ten_minutes_no_burst_on_reconnect():
 
 
 def test_case14_transmit_false_uplinks_flow_zero_transmissions():
-    cfg = make_cfg(limits=FAST, relay={"host": "hub.example.org", "transmit": False})
+    cfg = make_cfg(limits=FAST, hub={"host": "hub.example.org", "transmit": False})
     seen = {}
 
-    async def scenario(station, radio, b, relay, inbox):
+    async def scenario(station, radio, b, hub, inbox):
         await radio.hear("dusty", "Bob", "hello from alpha")
         assert await until(lambda: inbox.topics("dusty/v1/up/alpha/bridge/friends"))
-        relay.publish(DOWN, env().to_bytes(), qos=1)
+        hub.publish(DOWN, env().to_bytes(), qos=1)
         assert await until(lambda: station.core.drops_down["transmit_off"] == 1)
         await asyncio.sleep(0.1)
         seen["sent"] = list(radio.sent)
@@ -211,12 +211,12 @@ def test_case16_public_bridge_without_allow_public_is_a_config_error():
     assert ok.bridges[0].allow_public
 
 
-def test_case16_relay_join_refuses_public(tmp_path, capsys):
+def test_case16_hub_join_refuses_public(tmp_path, capsys):
     from dusty import cli
     token = "dusty1:hub.example.org:alpha:" + "s" * 32
     path = tmp_path / "station.toml"
-    assert cli.main(["relay", "join", token, "--channel", "Public", "--config", str(path)]) == 2
+    assert cli.main(["hub", "join", token, "--channel", "Public", "--config", str(path)]) == 2
     assert "allow-public" in capsys.readouterr().err and not path.exists()
-    assert cli.main(["relay", "join", token, "--channel", "Public", "--allow-public",
+    assert cli.main(["hub", "join", token, "--channel", "Public", "--allow-public",
                      "--config", str(path)]) == 0
     assert config.load(path).bridges[0].allow_public

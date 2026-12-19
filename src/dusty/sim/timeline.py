@@ -1,7 +1,7 @@
 """What happened in a simulation, as a list of :class:`Event`, and how to print it.
 
 Every part of the simulator records into one :class:`Timeline`: the air (who
-transmitted, who heard it), the stations (what went up to the relay, what came
+transmitted, who heard it), the stations (what went up to the hub, what came
 down, what was dropped and why) and the forwarder (what crossed). ``dusty sim
 demo`` and ``dusty sim up`` print it with :func:`describe`; the tests assert on
 the events themselves. Two runs with the same seed give equal timelines.
@@ -23,22 +23,22 @@ HEARD = "heard"              # radios that decoded a packet (one event per wave)
 MISSED = "missed"            # radios that never got a packet (loss)
 DIRECT_HEARD = "direct_heard"  # the one radio a direct message is for
 # at a station (where = mesh, network = the station's network)
-UP = "up"                    # sent up to the relay on a bridge topic
+UP = "up"                    # sent up to the hub on a bridge topic
 VIEW = "view"                # published view-only (a [[view]] channel or a camera line)
 KEPT = "kept"                # heard on a channel that is neither bridged nor viewed
 DROP_UP = "drop_up"          # heard on a bridged channel, but not sent up (reason)
 DOWN = "down"                # a downlink arrived and was queued
 DROP_DOWN = "drop_down"      # a downlink was not transmitted (reason)
-NOTICE = "notice"            # a relay notice arrived
+NOTICE = "notice"            # a hub notice arrived
 STATUS = "status"            # the station went online / offline on the bus
-# at the relay (where = "relay")
+# at the hub (where = "hub")
 FORWARD = "forward"          # forwarded an uplink to other networks
 NOT_FORWARDED = "not_forwarded"  # an uplink went nowhere (reason)
-RELAY_NOTICE = "relay_notice"    # the relay sent a notice to a network
+HUB_NOTICE = "hub_notice"    # the hub sent a notice to a network
 # narration
 NOTE = "note"
 
-RELAY = "relay"
+HUB = "hub"
 
 PRIMARY = frozenset({SAY, DIRECT, TX, NOTE, STATUS})
 
@@ -46,9 +46,9 @@ PRIMARY = frozenset({SAY, DIRECT, TX, NOTE, STATUS})
 @dataclass(frozen=True)
 class Event:
     t: float                      # clock time (virtual unix seconds in SimWorld)
-    where: str                    # mesh name, or "relay"
+    where: str                    # mesh name, or "hub"
     kind: str
-    who: str = ""                 # radio name (air events), network (station/relay events)
+    who: str = ""                 # radio name (air events), network (station/hub events)
     text: str = ""                # message text without the "Name: " prefix
     sender: str = ""              # who wrote the message
     channel: str = ""
@@ -83,7 +83,7 @@ class Timeline(list):
 # --- printing ------------------------------------------------------------------
 
 DOWN_REASONS = {
-    "invalid": "the relay's message did not check out (bad payload or id)",
+    "invalid": "the hub's message did not check out (bad payload or id)",
     "unknown_bridge": "this station does not bridge that",
     "transmit_off": "this station is receive-only (transmit = false)",
     "own_origin": "it came from this network in the first place",
@@ -119,7 +119,7 @@ def join_names(names: Iterable[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def _line(e: Event, relay: str = "relay") -> str:
+def _line(e: Event, hub: str = "hub") -> str:
     who_said = f"{e.sender}: {e.text}" if e.sender else e.text
     if e.kind == SAY:
         return f"{e.who} on #{e.channel}: {_quote(e.text)}"
@@ -137,9 +137,9 @@ def _line(e: Event, relay: str = "relay") -> str:
         return f"not heard by {join_names(e.to)} (lost on the air)"
     if e.kind == DIRECT_HEARD:
         return (f"only {join_names(e.to)} receives it; direct messages never reach a station "
-                f"or the {relay}")
+                f"or the {hub}")
     if e.kind == UP:
-        return f"station {e.network} sends it to the {relay} (bridge {e.bridge})"
+        return f"station {e.network} sends it to the {hub} (bridge {e.bridge})"
     if e.kind == VIEW:
         return f"station {e.network} publishes it view-only on #{e.channel} (never relayed)"
     if e.kind == KEPT:
@@ -149,21 +149,21 @@ def _line(e: Event, relay: str = "relay") -> str:
     if e.kind == DOWN:
         wait = f"; waits {e.detail} s first, in case another station on {e.where} sends it" \
             if e.detail else ""
-        return f"station {e.network} gets {_quote(who_said, 60)} from the {relay}{wait}"
+        return f"station {e.network} gets {_quote(who_said, 60)} from the {hub}{wait}"
     if e.kind == DROP_DOWN:
         what = f" {_quote(who_said, 60)}" if e.text else ""
         return f"station {e.network} drops{what}: {DOWN_REASONS.get(e.reason, e.reason)}"
     if e.kind == NOTICE:
         other = f" with {e.detail}" if e.detail else ""
-        return f"station {e.network} gets a {relay} notice: {e.reason}{other}"
+        return f"station {e.network} gets a {hub} notice: {e.reason}{other}"
     if e.kind == STATUS:
         return f"station {e.network} is {e.reason}"
     if e.kind == FORWARD:
-        return f"{relay} forwards it from {e.who} to {join_names(e.to)} (bridge {e.bridge})"
+        return f"{hub} forwards it from {e.who} to {join_names(e.to)} (bridge {e.bridge})"
     if e.kind == NOT_FORWARDED:
-        return f"{relay} does not forward it from {e.who}: {e.reason}"
-    if e.kind == RELAY_NOTICE:
-        return f"{relay} sends {join_names(e.to)} a notice: {e.reason}"
+        return f"{hub} does not forward it from {e.who}: {e.reason}"
+    if e.kind == HUB_NOTICE:
+        return f"{hub} sends {join_names(e.to)} a notice: {e.reason}"
     if e.kind == NOTE:
         return e.detail
     return f"{e.kind} {e.who} {e.text}".strip()
@@ -184,18 +184,18 @@ def wall_time(t: float) -> str:
 
 
 def describe(e: Event, start: float | None = None, where_width: int = 6, *,
-             relay: str = "relay", relay_where: str = RELAY) -> str:
+             hub: str = "hub", hub_where: str = HUB) -> str:
     """One printable line. ``start`` set: times relative to it; else wall-clock time.
-    ``relay`` names what forwards between stations (``sim demo``: its demo forwarder),
-    and ``relay_where`` is its short name in the where column."""
+    ``hub`` names what forwards between stations (``sim demo``: its demo forwarder),
+    and ``hub_where`` is its short name in the where column."""
     when = sim_time(e.t - start) if start is not None else wall_time(e.t)
     indent = "" if e.kind in PRIMARY else "  "
-    where = relay_where if e.where == RELAY else e.where
-    return f"{when:>7}  {where:<{where_width}} {indent}{_line(e, relay)}"
+    where = hub_where if e.where == HUB else e.where
+    return f"{when:>7}  {where:<{where_width}} {indent}{_line(e, hub)}"
 
 
 __all__ = [
     "DIRECT", "DIRECT_HEARD", "DOWN", "DROP_DOWN", "DROP_UP", "Event", "FORWARD", "HEARD", "KEPT",
-    "MISSED", "NOTE", "NOTICE", "NOT_FORWARDED", "RELAY", "RELAY_NOTICE", "REPEAT", "SAY", "STATUS",
+    "MISSED", "NOTE", "NOTICE", "NOT_FORWARDED", "HUB", "HUB_NOTICE", "REPEAT", "SAY", "STATUS",
     "TX", "Timeline", "UP", "VIEW", "describe", "join_names", "sim_time", "wall_time",
 ]

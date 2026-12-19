@@ -9,7 +9,7 @@ Everything runs in one thread on a :class:`~dusty.sim.clock.VirtualClock`:
   :class:`~dusty.bus.InMemoryBroker` as its network, with the reference ACL
   (``contracts/relay/acl``) enforced;
 * a forwarder (by default the demo :class:`~dusty.sim.forwarder.LoopbackForwarder`,
-  or any relay core with ``on_message``/``tick``) is logged in as ``relay``.
+  or any hub core with ``on_message``/``tick``) is logged in as ``relay``.
 
 :meth:`SimWorld.run_until` jumps from one due thing to the next: a packet
 arriving, a scripted action, or a station's ``next_wakeup()`` (the clock
@@ -46,7 +46,7 @@ from .radio import DEFAULT_CHANNELS, SimRadio
 
 FORWARDER_TICK_S = 60.0          # tick a forwarder without next_wakeup() this often
 MAX_STEPS_AT_ONE_TIME = 100_000  # more steps than this without time moving = a spin
-SIM_RELAY_HOST = "hub.example.org"   # only marks the config as "relay enabled"
+SIM_HUB_HOST = "hub.example.org"   # only marks the config as "hub enabled"
 VIEWER_LOGIN = "viewer"
 
 ForwarderFactory = Callable[["SimWorld"], object]
@@ -216,11 +216,11 @@ def _publish_fields(a: Publish) -> dict:
 
 class SimWorld:
     """N meshes, their stations and users, one in-memory broker with the reference
-    ACL, a forwarder in the relay's place, and a virtual clock. See the module
+    ACL, a forwarder in the hub's place, and a virtual clock. See the module
     docstring.
 
     ``seed`` makes every random choice repeatable (loss, the stations' transmit
-    jitter). ``forwarder(world) -> Forwarder`` builds what sits in the relay's
+    jitter). ``forwarder(world) -> Forwarder`` builds what sits in the hub's
     place once all stations are added (default :meth:`LoopbackForwarder.for_world`).
     """
 
@@ -251,7 +251,7 @@ class SimWorld:
                  repeaters: int = 0) -> SimMesh:
         if self.started:
             raise RuntimeError("add meshes before start()")
-        if name in self.meshes or name == tl.RELAY:
+        if name in self.meshes or name in topics.RESERVED_NETWORK_NAMES:
             raise ValueError(f"mesh name {name!r} is taken")
         air = SimAir(name, self.clock, settings=MeshSettings(freq=freq, bw=bw, sf=sf, cr=cr),
                      rng=self.rng("air", name), timeline=self.timeline, delay_s=delay_s,
@@ -269,7 +269,7 @@ class SimWorld:
         """A base station on ``mesh``. ``network`` defaults to the mesh name for the
         first station and ``<mesh><n>`` after that. ``bridges`` are (bridge,
         channel) pairs; ``limits`` override ``[limits]`` keys; ``transmit=False``
-        is ``[relay] transmit = false``. Or pass a whole ``config``."""
+        is ``[hub] transmit = false``. Or pass a whole ``config``."""
         if self.started:
             raise RuntimeError("add stations before start()")
         mesh = self.meshes[mesh] if isinstance(mesh, str) else mesh
@@ -278,7 +278,7 @@ class SimWorld:
                 network = mesh.name if not mesh.stations else f"{mesh.name}{len(mesh.stations) + 1}"
             config = _config.from_dict({
                 "network": network,
-                "relay": {"host": SIM_RELAY_HOST, "transmit": transmit},
+                "hub": {"host": SIM_HUB_HOST, "transmit": transmit},
                 "bridge": [{"name": b, "channel": c} for b, c in bridges],
                 "view": [{"channel": v} for v in views],
                 "limits": dict(limits or {}),
@@ -463,16 +463,16 @@ class SimWorld:
                     kind = "?"
                 notices.append((at.network, kind))
         if downs:
-            self.timeline.add(tl.Event(now, tl.RELAY, tl.FORWARD, who=t.network, to=tuple(downs),
+            self.timeline.add(tl.Event(now, tl.HUB, tl.FORWARD, who=t.network, to=tuple(downs),
                                        origin=t.network, bridge=t.name, **fields))
         else:
             last = getattr(self.forwarder, "last", None)
             reason = (getattr(last, "reason", "") or getattr(last, "result", "")
                       or "no other network is on that bridge")
-            self.timeline.add(tl.Event(now, tl.RELAY, tl.NOT_FORWARDED, who=t.network,
+            self.timeline.add(tl.Event(now, tl.HUB, tl.NOT_FORWARDED, who=t.network,
                                        origin=t.network, bridge=t.name, reason=str(reason), **fields))
         for net, kind in notices:
-            self.timeline.add(tl.Event(now, tl.RELAY, tl.RELAY_NOTICE, who=t.network, to=(net,),
+            self.timeline.add(tl.Event(now, tl.HUB, tl.HUB_NOTICE, who=t.network, to=(net,),
                                        reason=kind, bridge=t.name))
 
 

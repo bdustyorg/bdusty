@@ -12,7 +12,7 @@ which this site uses everywhere. For each HTML page it checks every ``href``,
   (a directory means its ``index.html``);
 - a ``#fragment`` must match an ``id`` on the target page (or on the same page);
 - external ``http(s)``, ``mailto``, ``tel`` and ``data`` links are not fetched;
-- paths the relay serves at run time (``/api/``, ``/mqtt``) are skipped.
+- paths the hub serves at run time (``/api/``, ``/mqtt``) are skipped.
 
 Exit status: 0 when clean, 1 with a list of problems.
 """

@@ -1,21 +1,21 @@
 """The forwarder seam, and the public demo forwarder.
 
-The relay server is not in this repo. The simulator only needs
-*something* in the relay's place that reads uplinks and publishes downlinks, so
+The hub server is not in this repo. The simulator only needs
+*something* in the hub's place that reads uplinks and publishes downlinks, so
 it takes a pluggable :class:`Forwarder`:
 
 * :class:`LoopbackForwarder` (here, public): the smallest thing that lets two
-  meshes talk. **It is a demo forwarder, not a relay**: no logins of its own,
+  meshes talk. **It is a demo forwarder, not a hub**: no logins of its own,
   no membership policy, no dedup, no overlap detection, no rate limit, no
   notices. Never deploy it.
-* A relay core plugs into the same seam: anything with
+* A hub core plugs into the same seam: anything with
   ``on_message(topic, payload, retain=False)`` and ``tick()`` that return
   objects with ``topic``, ``payload``, ``retain`` and ``qos``.
 
 :class:`ForwarderAgent` connects any forwarder to a :class:`~dusty.bus.Bus`
 under the ``relay`` login: an ``InMemoryBus`` in ``SimWorld``, or an
 ``MqttBus`` against a real broker in tests. Nothing in this repo imports the
-private relay.
+private hub.
 """
 
 from __future__ import annotations
@@ -31,13 +31,13 @@ from ..bus import Bus, BusMessage
 
 log = logging.getLogger("dusty.sim")
 
-# What a forwarder without its own ``subscriptions`` gets (the private relay's set).
+# What a forwarder without its own ``subscriptions`` gets (the private hub's set).
 DEFAULT_SUBSCRIPTIONS: tuple[str, ...] = (topics.ALL_UP_BRIDGE, topics.ALL_STATUS)
 RELAY_LOGIN = "relay"
 
 
 class Forwarder(Protocol):
-    """What sits in the relay's place. Called from one thread at a time.
+    """What sits in the hub's place. Called from one thread at a time.
 
     Optional attributes: ``subscriptions`` (topic filters; default
     :data:`DEFAULT_SUBSCRIPTIONS`) and ``next_wakeup() -> float | None`` (when
@@ -55,7 +55,7 @@ class Forwarder(Protocol):
 
 @dataclass(frozen=True)
 class Forward:
-    """One publish a forwarder asks for (same shape as the relay's own actions)."""
+    """One publish a forwarder asks for (same shape as the hub's own actions)."""
 
     topic: str
     payload: bytes

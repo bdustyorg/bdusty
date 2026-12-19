@@ -83,7 +83,7 @@ through the same steps one command at a time.
 
 - [Hardware](hardware.md): what to buy and why.
 - [Base station](base-station.md): run `dusty station` on an always-on computer.
-- [Relay](relay.md): join a relay so your mesh can talk to other meshes.
+- [Hub](hub.md): join a hub so your mesh can talk to other meshes.
 - [Troubleshooting](troubleshooting.md): when a radio doesn't show up or won't flash.
 
 ## Update or remove dusty

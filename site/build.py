@@ -10,7 +10,7 @@ Output:
     /guide/            docs/guide/index.md; /guide/<page>/ for every other page
     /boards/           hardware picker: docs/guide/boards/index.md + catalog/boards.toml
     /boards/<id>/      docs/guide/boards/<id>.md, or a page generated from the catalog
-    /status/           relay status; a small script reads /api/status
+    /status/           hub status; a small script reads /api/status
     /install.sh        a copy of the installer
     /assets/           CSS, JS and icon, with content hashes in their names
     /404.html          not-found page
@@ -54,7 +54,7 @@ class BuildError(Exception):
 @dataclass
 class Built:
     out: Path
-    pages: list[str] = field(default_factory=list)      # URL paths written, e.g. "/guide/relay/"
+    pages: list[str] = field(default_factory=list)      # URL paths written, e.g. "/guide/hub/"
     boards: list[str] = field(default_factory=list)     # board ids with a page
     generated_boards: list[str] = field(default_factory=list)
 
@@ -360,8 +360,8 @@ class Site:
 
     def status(self) -> None:
         main = load_template("status.html").substitute(js=self.assets["js"])
-        self.page("/status/", "Relay status", main, section="/status/",
-                  description="Which dusty networks are online on the relay.")
+        self.page("/status/", "Hub status", main, section="/status/",
+                  description="Which dusty networks are online on the hub.")
 
     def not_found(self) -> None:
         main = ('<main id="main" class="wrap narrow"><h1>Page not found</h1>'

@@ -1,7 +1,7 @@
 [project]
 name = "dusty"
 version = "0.1.0"
-description = "Bridge MeshCore LoRa meshes over the Internet: flash and configure radios, run a base station, join a relay."
+description = "Bridge MeshCore LoRa meshes over the Internet: flash and configure radios, run a base station, join a hub."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -16,7 +16,7 @@ dependencies = [
 dusty = "dusty.cli:main"
 
 # Extra top-level commands come from OTHER packages through the entry-point
-# group "dusty.plugins" (for example `dusty cam`, `dusty relayd`). Each entry
+# group "dusty.plugins" (for example `dusty cam`, `dusty hubd`). Each entry
 # point names a module exposing register(subparsers), or that callable itself.
 # See docs/design/interfaces.md, "CLI and plugins".
 
@@ -34,7 +34,7 @@ build-backend = "hatchling.build"
 packages = ["src/dusty"]
 
 # The wire contracts ship inside the package so an installed `dusty` (and the
-# private relay) can read them: dusty.contracts_dir() finds them.
+# private hub) can read them: dusty.contracts_dir() finds them.
 [tool.hatch.build.targets.wheel.force-include]
 "contracts" = "dusty/_contracts"
 "catalog" = "dusty/_catalog"

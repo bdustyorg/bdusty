@@ -1,6 +1,6 @@
 """A station against a real mosquitto (podman) with the reference ACL.
 
-The station logs in as ``alpha``, the relay is played by the ``relay`` login
+The station logs in as ``alpha``, the hub is played by the ``relay`` login
 publishing downlinks directly, and ``dusty watch`` watches with the ``viewer`` login.
 """
 
@@ -56,10 +56,10 @@ def retained_status(b) -> dict | None:
 
 
 def test_station_with_real_broker_uplink_downlink_and_clean_offline(broker, tmp_path):
-    cfg = make_cfg(limits=FAST, relay={"host": broker.host, "port": broker.tcp_port,
+    cfg = make_cfg(limits=FAST, hub={"host": broker.host, "port": broker.tcp_port,
                                        "transport": "tcp", "tls": False})
     radio = FakeRadio(SCRIPT)
-    bus = MqttBus(cfg.relay.host, cfg.relay.port, client_id="alpha", username="alpha",
+    bus = MqttBus(cfg.hub.host, cfg.hub.port, client_id="alpha", username="alpha",
                   password=USERS["alpha"], transport="tcp", tls=False)
     station = Station(cfg, radio, bus, store=SqliteStore(tmp_path / "station-alpha.db"), state_file=False)
 
@@ -69,7 +69,7 @@ def test_station_with_real_broker_uplink_downlink_and_clean_offline(broker, tmp_
     w = watch.Watcher(viewer, out)
     w.start()
     assert viewer.connect(), viewer.last_error
-    relay = client(broker, "relay")
+    hub = client(broker, "relay")
     env = None
 
     async def main():
@@ -87,14 +87,14 @@ def test_station_with_real_broker_uplink_downlink_and_clean_offline(broker, tmp_
                                    int(time.time()), 1)
         deadline = time.monotonic() + 10      # republish until the station's SUBSCRIBE has landed
         while not radio.sent and time.monotonic() < deadline:
-            await asyncio.to_thread(relay.publish, DOWN, env.to_bytes(), False, 1)
+            await asyncio.to_thread(hub.publish, DOWN, env.to_bytes(), False, 1)
             await until(lambda: bool(radio.sent), 0.5)
         await station.stop()
         await task
 
     asyncio.run(main())
     viewer.close()
-    relay.close()
+    hub.close()
     assert [(s.channel, s.text) for s in radio.sent] == [("dusty", "[bravo] Cy: hi from bravo")]
     assert station.core.counters["transmitted"] == 1
     assert retained_status(broker)["state"] == "offline"

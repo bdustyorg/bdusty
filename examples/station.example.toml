@@ -1,9 +1,9 @@
 # A dusty base station. Copy to ~/.config/dusty/station.toml (or run
 # `dusty station init`, which writes one for you) and edit.
 #
-# Secrets NEVER go in this file. The relay secret lives in
-# ~/.config/dusty/secrets.env (mode 0600) as DUSTY_RELAY_SECRET=..., written by
-# `dusty relay join <token>`, or in the environment. Keys whose names contain
+# Secrets NEVER go in this file. The hub secret lives in
+# ~/.config/dusty/secrets.env (mode 0600) as DUSTY_HUB_SECRET=..., written by
+# `dusty hub join <token>`, or in the environment. Keys whose names contain
 # password/secret/token are refused here.
 
 # Your network's public name: lowercase letters, digits, '-' or '_', at most 32.
@@ -21,19 +21,19 @@ serial_port = "/dev/serial/by-id/usb-EXAMPLE-if00"
 baudrate = 115200
 fake = ""                # a FakeRadio script (JSON) instead of the radio; relative to this file
 
-[relay]
-host = "hub.example.org" # "" runs the station without a relay (local only)
+[hub]
+host = "hub.example.org" # "" runs the station without a hub (local only)
 port = 443
-transport = "websockets" # "websockets" (through the relay's web server) or "tcp"
+transport = "websockets" # "websockets" (through the hub's web server) or "tcp"
 tls = true
-path = "/mqtt"           # WebSocket path on the relay
-ca_file = ""             # only for a relay with a self-signed certificate
+path = "/mqtt"           # WebSocket path on the hub
+ca_file = ""             # only for a hub with a self-signed certificate
 transmit = true          # false: receive-only; messages from the Internet are never transmitted
 
 # Channels to bridge with other meshes. A bridge is opt-in on both ends: the
-# relay operator must also list this network as a member of the bridge.
+# hub operator must also list this network as a member of the bridge.
 [[bridge]]
-name = "friends"         # the bridge's name on the relay
+name = "friends"         # the bridge's name on the hub
 channel = "dusty"        # your radio's channel name (a private channel; see `dusty radio config`)
 allow_public = false     # bridging MeshCore's "Public" channel needs this set to true
 

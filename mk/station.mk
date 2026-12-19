@@ -1,4 +1,4 @@
-# Base station, relay join and watch (owner: T2). Included by the Makefile.
+# Base station, hub join and watch (owner: T2). Included by the Makefile.
 
 .PHONY: test-station test-station-integration
 

@@ -1,4 +1,4 @@
-"""Downlink: what an envelope from the relay goes through before it is transmitted."""
+"""Downlink: what an envelope from the hub goes through before it is transmitted."""
 
 from __future__ import annotations
 

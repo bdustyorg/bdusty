@@ -1,4 +1,4 @@
-"""The base station: radio <-> relay, with the loop guards and transmit limits.
+"""The base station: radio <-> hub, with the loop guards and transmit limits.
 
 - :class:`StationCore` (``core``): the policy. Synchronous, no I/O, clock injected;
   the simulator drives it directly on a virtual clock.

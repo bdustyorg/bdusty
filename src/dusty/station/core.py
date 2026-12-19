@@ -1,6 +1,6 @@
 """The station's policy: a synchronous, clock-injected state machine.
 
-``StationCore`` turns events (a message heard on air, a message from the relay,
+``StationCore`` turns events (a message heard on air, a message from the hub,
 a tick of the clock) into :mod:`actions <dusty.station.actions>`. It does no
 I/O, starts no tasks and never reads the wall clock: time comes from
 ``now_fn``, randomness from ``rng`` and persistence from a
@@ -67,7 +67,7 @@ class Drop:
     """A message the core dropped, passed to ``StationCore.on_drop`` (logs, the simulator).
 
     ``direction`` is ``"up"`` (heard on air, not sent up; counted in ``drops_up``)
-    or ``"down"`` (from the relay, not transmitted; counted in ``drops_down``).
+    or ``"down"`` (from the hub, not transmitted; counted in ``drops_down``).
     Fields the core does not know are empty: an uplink drop has no id unless an
     envelope was built, an unparsable downlink has none at all."""
 
@@ -244,7 +244,7 @@ class StationCore:
         return []
 
     def on_downlink(self, topic: str, payload: bytes | str) -> list[Action]:
-        """An envelope from the relay on ``down/<net>/bridge/<b>``: validate, then queue.
+        """An envelope from the hub on ``down/<net>/bridge/<b>``: validate, then queue.
 
         Never transmits directly: queued items come out of :meth:`tick`."""
         now = self.now()
@@ -264,7 +264,7 @@ class StationCore:
         bridge = self.cfg.bridge_named(t.name)
         if bridge is None:
             return self._drop_down(DOWN_UNKNOWN_BRIDGE, env)
-        if not self.cfg.relay.transmit:
+        if not self.cfg.hub.transmit:
             return self._drop_down(DOWN_TRANSMIT_OFF, env)
         if env.origin == self.net:
             return self._drop_down(DOWN_OWN_ORIGIN, env)
@@ -297,7 +297,7 @@ class StationCore:
         return []
 
     def on_notice(self, topic: str, payload: bytes | str) -> list[Action]:
-        """A notice from the relay: counted by kind and logged."""
+        """A notice from the hub: counted by kind and logged."""
         now = self.now()
         try:
             t = topics.parse(topic)
@@ -310,7 +310,7 @@ class StationCore:
         self.notices[n.kind] += 1
         self.last_notices.append({**asdict(n), "received_at": now})
         level = logging.INFO if n.kind == "info" else logging.WARNING
-        log.log(level, "relay notice %s: bridge=%s other=%s id=%s %s",
+        log.log(level, "hub notice %s: bridge=%s other=%s id=%s %s",
                 n.kind, n.bridge or "-", n.other or "-", n.id or "-", n.detail)
         return []
 
@@ -450,7 +450,7 @@ class StationCore:
             "notices": dict(self.notices),
             "last_notices": list(self.last_notices),
             "limits": {
-                "transmit": self.cfg.relay.transmit,
+                "transmit": self.cfg.hub.transmit,
                 "tx_per_hour": self.lim.tx_per_hour,
                 "tx_burst": self.lim.tx_burst,
                 "tx_min_interval_s": self.lim.tx_min_interval_s,

@@ -2,7 +2,7 @@
 
 The base station connects your mesh to the Internet. It is one radio, flashed as
 `companion-usb`, plugged into a computer that stays on, running `dusty station`.
-It listens to your mesh's `dusty` channel, sends what it hears to the relay, and
+It listens to your mesh's `dusty` channel, sends what it hears to the hub, and
 transmits messages from other meshes, within strict limits.
 
 ## What you need
@@ -82,7 +82,7 @@ read the messages.
 
 Treat the channel key like a password: anyone with it can read and write the
 channel. Each mesh has its own key; other meshes never see it, because the base
-station sends only the decrypted text to the relay.
+station sends only the decrypted text to the hub.
 
 ## 4. Write the station's settings
 
@@ -95,7 +95,7 @@ asks for them:
 
 - **The network name** (`alpha` here): lowercase letters, digits, `-` or `_`, at most
   32 characters. **It is public.** Other meshes see it in front of every message from
-  yours, and it appears on the relay's status page. Use a made-up name, not your
+  yours, and it appears on the hub's status page. Use a made-up name, not your
   surname or your town. `relay`, `viewer`, `recorder` and `hub` are reserved.
 - **The serial port**: the base radio's `/dev/serial/by-id/` path. dusty lists the
   ports it finds, by name only, and never picks one for you.
@@ -125,7 +125,7 @@ apart. Press Ctrl-C after that, then look at what the station made of them:
 dusty station status
 ```
 
-Right after step 4 there is no bridge yet (`dusty relay join` adds it), so the status
+Right after step 4 there is no bridge yet (`dusty hub join` adds it), so the status
 line `heard` ends in `4 (kept home 4, camera lines 0)`: nothing is sent anywhere. To
 see the filtering, add a bridge and a read-only channel to
 `~/.config/dusty/station.toml` by hand:
@@ -150,10 +150,10 @@ another mesh) is dropped. The status then shows:
   dropped   up: marker 1
 ```
 
-With no relay configured, "sent up" only means logged: the
-station prints those lines with `local only (no relay)` in front, and nothing leaves
+With no hub configured, "sent up" only means logged: the
+station prints those lines with `local only (no hub)` in front, and nothing leaves
 your computer. Delete the `[[view]]` lines again if you don't want that channel
-published once you join a relay.
+published once you join a hub.
 
 ## 6. Run it with the radio
 
@@ -170,7 +170,7 @@ dusty station status
 
 It shows whether the radio is connected, what the station has heard and sent, and
 what it dropped and why. Nothing reaches other meshes until you
-[join a relay](relay.md).
+[join a hub](hub.md).
 
 ## 7. Keep it running
 
@@ -202,10 +202,8 @@ afterwards.
 ## Checking that it works
 
 - `dusty station status`: the radio is up, and the heard and sent counts move.
-- `dusty relay status`: once you have joined a relay, whether the station is
+- `dusty hub status`: once you have joined a hub, whether the station is
   connected, the limits it applies, and anything it dropped.
-- `dusty watch`: a read-only view of every network on the relay (needs the viewer
-  password from the relay operator).
 - A message typed on a handheld in your mesh shows up on another mesh's radios as
   `[alpha] YourName: text`, and their replies appear on your handhelds as
   `BaseStation: [bravo] TheirName: text`.

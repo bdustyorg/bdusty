@@ -1,8 +1,8 @@
 """PLAN §5.3 end-to-end cases in the simulator (owner: T4).
 
 Real ``StationCore``s on ``SimRadio``s, the in-memory broker with the reference
-ACL enforced, the public ``LoopbackForwarder`` in the relay's place, and the
-virtual clock. These are the cases that need no relay policy:
+ACL enforced, the public ``LoopbackForwarder`` in the hub's place, and the
+virtual clock. These are the cases that need no hub policy:
 
     1, 2, 3   crossing once, reply once, three meshes -> exactly two transmissions
     4         non-bridged channel and direct message
@@ -13,8 +13,8 @@ virtual clock. These are the cases that need no relay policy:
     10        offline for ten minutes, no burst
     14        transmit = false
 
-The cases that need the relay's policy (9, 11, 12, 13, and the relay halves of 6
-and 7) run in the private relay repository, with its relay core in the forwarder
+The cases that need the hub's policy (9, 11, 12, 13, and the hub halves of 6
+and 7) run in the private hub repository, with its hub core in the forwarder
 seam. Cases 15 and 16 are single-station cases in tests/station/test_cases.py.
 """
 
@@ -185,8 +185,8 @@ def first_uplink(world) -> wire.Envelope:
 
 
 @pytest.mark.parametrize("size", [16, 100])
-def test_case06_before_the_relay_knows_the_overlap_duplicates_happen_only_on_a_shared_slot(size):
-    """Station-side half of case 6, before the relay has seen the two networks overlap
+def test_case06_before_the_hub_knows_the_overlap_duplicates_happen_only_on_a_shared_slot(size):
+    """Station-side half of case 6, before the hub has seen the two networks overlap
     (the demo forwarder never learns it): both alpha stations get Bob's line. Each waits
     tx_delay_s plus its slot (a hash of its network and the id), and slots are more than
     a line's airtime apart. So a duplicate happens exactly when both hash to the same
@@ -314,7 +314,7 @@ def test_case14_transmit_false_uplinks_flow_zero_transmissions():
 
 
 def test_forged_origin_is_overwritten_by_the_demo_forwarder_and_fails_the_id_check():
-    """Not PLAN case 11 (that is the private relay's), but the demo forwarder's part of it:
+    """Not PLAN case 11 (that is the private hub's), but the demo forwarder's part of it:
     it overwrites origin from the topic, so a station claiming to be another network gets
     its message dropped as invalid by the receiver instead of being attributed wrongly."""
     world = world_with().start()

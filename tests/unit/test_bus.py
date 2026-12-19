@@ -187,10 +187,10 @@ def acl_broker():
 def test_acl_station_cannot_write_another_network_and_publish_is_dropped_silently():
     b, users = acl_broker()
     alpha = b.client("alpha", "alpha", users["alpha"])
-    relay = b.client("relay", "relay", users["relay"])
+    hub = b.client("relay", "relay", users["relay"])
     seen = Inbox()
-    relay.subscribe("dusty/v1/#", seen)
-    alpha.connect(), relay.connect()
+    hub.subscribe("dusty/v1/#", seen)
+    alpha.connect(), hub.connect()
     assert alpha.publish("dusty/v1/up/bravo/bridge/friends", b"forged") is True
     alpha.publish("dusty/v1/up/alpha/bridge/friends", b"ok")
     assert seen.topics() == ["dusty/v1/up/alpha/bridge/friends"]
@@ -199,16 +199,16 @@ def test_acl_station_cannot_write_another_network_and_publish_is_dropped_silentl
 
 def test_acl_read_filtering_applies_to_live_and_retained():
     b, users = acl_broker()
-    relay = b.client("relay", "relay", users["relay"])
-    relay.connect()
-    relay.publish("dusty/v1/down/bravo/bridge/friends", b"r", retain=True)
-    relay.publish("dusty/v1/down/alpha/bridge/friends", b"r", retain=True)
+    hub = b.client("relay", "relay", users["relay"])
+    hub.connect()
+    hub.publish("dusty/v1/down/bravo/bridge/friends", b"r", retain=True)
+    hub.publish("dusty/v1/down/alpha/bridge/friends", b"r", retain=True)
     alpha = b.client("alpha", "alpha", users["alpha"])
     got = Inbox()
     alpha.subscribe("#", got)
     alpha.connect()
-    relay.publish("dusty/v1/down/bravo/bridge/friends", b"live")
-    relay.publish("dusty/v1/notice/alpha", b"n")
+    hub.publish("dusty/v1/down/bravo/bridge/friends", b"live")
+    hub.publish("dusty/v1/notice/alpha", b"n")
     assert got.topics() == ["dusty/v1/down/alpha/bridge/friends", "dusty/v1/notice/alpha"]
 
 

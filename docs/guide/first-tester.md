@@ -1,7 +1,7 @@
 # First tester checklist
 
 Thank you for trying dusty. This page is for the first people setting up their own
-mesh and base station, and joining a relay run by someone else. It lists what to buy,
+mesh and base station, and joining a hub run by someone else. It lists what to buy,
 the order to do things in, and what to tell us afterwards.
 
 Expect rough edges. Every place where you got stuck, guessed, or had to read the
@@ -42,9 +42,9 @@ Tick each one off, and note the time it took and anything confusing.
       ([Base station](base-station.md#5-try-the-station-without-the-radio)).
 - [ ] 8. **Run the station with the radio**: `dusty station run`, send a message from
       the handheld, then `dusty station status`.
-- [ ] 9. **Join the relay**: send your network name to the relay operator, get your
-       join token, run `dusty relay join -` and paste it, restart the station, and check
-       `dusty relay status` ([Relay](relay.md)).
+- [ ] 9. **Join the hub**: send your network name to the hub operator, get your
+       join token, run `dusty hub join -` and paste it, restart the station, and check
+       `dusty hub status` ([Hub](hub.md)).
 - [ ] 10. **Talk to another mesh**: send a message on `dusty` from your handheld and ask
        someone on the other mesh whether it arrived as `[yournetwork] YourRadio: text`.
        Then ask them to reply.
@@ -79,9 +79,9 @@ your hardware. Before you paste anything into a message or an issue, remove:
   sometimes a MAC address. Replace each with `/dev/serial/by-id/usb-EXAMPLE-if00`.
 - **MAC addresses**: six pairs of hex digits separated by colons, such as
   `xx:xx:xx:xx:xx:xx` with real digits in place of the x's.
-- **Your join token, your relay secret, channel keys and passwords.** Never send
+- **Your join token, your hub secret, channel keys and passwords.** Never send
   `~/.config/dusty/secrets.env` or its contents. If you think you leaked the token,
-  tell the relay operator so they can issue a new one.
+  tell the hub operator so they can issue a new one.
 - **Your home folder path** (it contains your user name) and your computer's name.
 - **Radio names**, if they are real names or places.
 - **Internet addresses**, if any appear.

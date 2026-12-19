@@ -44,12 +44,12 @@ class Clock:
         return self.t
 
 
-def make_cfg(limits: dict | None = None, relay: dict | None = None, **top) -> config.StationConfig:
+def make_cfg(limits: dict | None = None, hub: dict | None = None, **top) -> config.StationConfig:
     d = {**BASE, **top}
     if limits:
         d["limits"] = limits
-    if relay:
-        d["relay"] = relay
+    if hub:
+        d["hub"] = hub
     return config.from_dict(d)
 
 
@@ -68,7 +68,7 @@ def heard(channel="dusty", sender="Bob", text="hello", ts=T0 - 5, at=T0, path_le
 
 def env(text="at the trailhead", sender="Bob", origin="bravo", bridge="friends", sent_at=None,
         heard_at=T0):
-    """An envelope as the relay would forward it; ``heard_at`` is the origin's clock."""
+    """An envelope as the hub would forward it; ``heard_at`` is the origin's clock."""
     heard_at = int(heard_at)
     return wire.Envelope.create(origin, bridge, sender, text,
                                 heard_at - 2 if sent_at is None else int(sent_at), heard_at, 1)

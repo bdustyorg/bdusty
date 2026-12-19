@@ -10,12 +10,12 @@ from . import group
 
 PUBLIC_NAME_NOTE = (
     "Note: the network name is public. Other meshes see it in front of every message "
-    "you send them (\"[{net}] Bob: hi\"), and relay viewers see it too. Use a pseudonym, "
+    "you send them (\"[{net}] Bob: hi\"), and hub viewers see it too. Use a pseudonym, "
     "not your name, call sign or street.")
 
 
 def register(subparsers) -> None:
-    sub = group(subparsers, "station", "the base station: radio <-> relay")
+    sub = group(subparsers, "station", "the base station: radio <-> hub")
 
     p = sub.add_parser("init", help="write station.toml (network name, serial port, channels)",
                        description="Write (or update) station.toml. Every value can be given as a "
@@ -40,7 +40,7 @@ def register(subparsers) -> None:
 
     p = sub.add_parser("status", help="what the station heard, sent and dropped",
                        description="Read the station's state file and database. Never touches "
-                                   "the radio or the relay.")
+                                   "the radio or the hub.")
     p.add_argument("--config", help="station.toml")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=run_status)
@@ -162,8 +162,8 @@ def run_init(args) -> int:
         print(f"  dusty station run --config {path}    # with the fake radio")
     else:
         print("  dusty station run --fake demo            # try it without the radio")
-    if not cfg.relay_enabled:
-        print("  dusty relay join -                       # then paste the token from your relay operator")
+    if not cfg.hub_enabled:
+        print("  dusty hub join -                       # then paste the token from your hub operator")
     return 0
 
 
@@ -199,11 +199,11 @@ def run_run(args) -> int:
         radio_desc = cfg.radio.serial_port
 
     bus = None
-    r = cfg.relay
-    if cfg.relay_enabled:
-        secret = C.get_secret(C.SECRET_RELAY)
+    r = cfg.hub
+    if cfg.hub_enabled:
+        secret = C.get_secret(C.SECRET_HUB)
         if not secret:
-            return _err(f"no relay secret ({C.SECRET_RELAY}): run `dusty relay join <token>`")
+            return _err(f"no hub secret ({C.SECRET_HUB}): {C.no_hub_secret_hint()}")
         if not C.secrets_file_is_private():
             print(f"Warning: {C.secrets_path()} is readable by others; chmod 600 it.", file=sys.stderr)
         from dusty.bus import MqttBus
@@ -232,9 +232,9 @@ def run_run(args) -> int:
     from dusty.station import Station
 
     station = Station(cfg, radio, bus)
-    relay_desc = (f"{r.host}:{r.port} ({r.transport}{', tls' if r.tls else ', no tls'})" if r.host
+    hub_desc = (f"{r.host}:{r.port} ({r.transport}{', tls' if r.tls else ', no tls'})" if r.host
                   else "none (local only: publishes are logged)")
-    print(f"dusty station {cfg.network}: radio {radio_desc}; relay {relay_desc}; "
+    print(f"dusty station {cfg.network}: radio {radio_desc}; hub {hub_desc}; "
           f"transmit {'on' if r.transmit else 'off'}. Ctrl-C stops.", flush=True)
 
     async def main() -> None:

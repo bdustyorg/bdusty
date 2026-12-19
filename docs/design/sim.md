@@ -2,7 +2,7 @@
 
 This page covers `dusty.sim`: simulated meshes for the public end-to-end tests,
 for `dusty sim demo` (the first thing a new user runs) and for `dusty sim up`
-(PLAN Phase 1b: a simulated mesh talking to a real station through a real relay).
+(PLAN Phase 1b: a simulated mesh talking to a real station through a real hub).
 It drives T2's real station code. It does not copy it.
 
 ```
@@ -100,7 +100,7 @@ and the same broker log (`test_same_seed_same_timeline`).
 ### The timeline
 
 Every part records `Event`s into `world.timeline`. Fields: `t`, `where` (a mesh, or
-`relay`), `kind`, `who`, `text`, `sender`, `channel`, `to`, `network`, `origin`,
+`hub`), `kind`, `who`, `text`, `sender`, `channel`, `to`, `network`, `origin`,
 `bridge`, `reason`, `airtime` and `detail`.
 
 | Kind | Recorded by | Meaning |
@@ -108,8 +108,8 @@ Every part records `Event`s into `world.timeline`. Fields: `t`, `where` (a mesh,
 | `say`, `direct`, `tx` | air | a handheld sent on a channel, a handheld sent a DM, a station transmitted |
 | `heard`, `missed`, `direct_heard`, `repeat` | air | who decoded a packet (per wave, `reason` = repeater), who never got it, the DM's addressee, a re-flood |
 | `up`, `view`, `kept`, `drop_up` | station | sent up on a bridge topic, view-only, kept home (not bridged), not sent up (`reason` = the core's drop reason) |
-| `down`, `drop_down`, `notice`, `status` | station | downlink queued (`detail` = the wait), downlink dropped (`reason`), relay notice, online/offline |
-| `forward`, `not_forwarded`, `relay_notice` | relay | forwarded to `to`, went nowhere (`reason`), a notice the forwarder sent |
+| `down`, `drop_down`, `notice`, `status` | station | downlink queued (`detail` = the wait), downlink dropped (`reason`), hub notice, online/offline |
+| `forward`, `not_forwarded`, `hub_notice` | hub | forwarded to `to`, went nowhere (`reason`), a notice the forwarder sent |
 
 The station events come from the core's public hooks, never its counters or private
 state:
@@ -184,22 +184,22 @@ class Forwarder(Protocol):
 * **What `on_message` returns.** Objects with `topic`, `payload`, `retain` and `qos`,
   which `ForwarderAgent` publishes as the `relay` login.
 * **Default subscriptions.** `DEFAULT_SUBSCRIPTIONS = (ALL_UP_BRIDGE, ALL_STATUS)`,
-  the private relay's set.
+  the private hub's set.
 * **Threading.** `ForwarderAgent` is thread-safe, so the same agent runs a forwarder
   on an `MqttBus` against a real broker (`test_two_sim_meshes_talk_through_the_loopback_forwarder_on_a_real_broker`).
 
-A relay core plugs into this seam with `on_message` and `tick`. The world hands a
+A hub core plugs into this seam with `on_message` and `tick`. The world hands a
 forwarder factory:
 
 * `w.clock` (call it for the virtual time);
 * `w.bridge_members()` (bridge to networks, in the order the stations were added);
 * `w.broker`, `w.logins()`, `w.station(net)` and `w.timeline`.
 
-Relay notices reach the stations' `on_notice` (counted in `core.notices`) and show
-on the timeline as `relay_notice` and `notice`. `test_world.py`'s `RecordingForwarder`
+Hub notices reach the stations' `on_notice` (counted in `core.notices`) and show
+on the timeline as `hub_notice` and `notice`. `test_world.py`'s `RecordingForwarder`
 uses every optional part of the seam.
 
-**`LoopbackForwarder` is a demo forwarder, not a relay.** Its whole job:
+**`LoopbackForwarder` is a demo forwarder, not a hub.** Its whole job:
 
 * It subscribes to `dusty/v1/up/+/bridge/+` as `relay`.
 * It overwrites `origin` with the topic's network (`env.with_origin`, keeping the
@@ -228,12 +228,12 @@ It has no CLI, so it cannot be deployed by accident.
 | 3 | `test_case03_three_meshes_one_message_exactly_two_transmissions` | yes |
 | 4 | `test_case04_non_bridged_channel_and_direct_message_never_reach_bridge_topics[family-local, family-view-only]` | yes |
 | 5 | `test_case05_hand_typed_marker_is_not_sent_up` (T2 also tests it at station level) | yes |
-| 6 | `test_case06_uplink_...` (10 seeds), `test_case06_downlink_echo_rule_...[alpha, alpha2]`, `test_case06_before_the_relay_knows_the_overlap_...[16, 100]` (400 texts each) | station-side half; see below |
+| 6 | `test_case06_uplink_...` (10 seeds), `test_case06_downlink_echo_rule_...[alpha, alpha2]`, `test_case06_before_the_hub_knows_the_overlap_...[16, 100]` (400 texts each) | station-side half; see below |
 | 7 | `test_case07_100_uplinks_in_a_minute_burst_4_then_12_per_hour_at_each_receiver` | station-side half |
 | 8 | `test_case08_airtime_cap_bites_before_the_count_limit_at_sf12` | yes |
 | 10 | `test_case10_station_offline_ten_minutes_no_burst_when_it_returns` | yes |
 | 14 | `test_case14_transmit_false_uplinks_flow_zero_transmissions` | yes |
-| 9, 11, 12, 13; the relay halves of 6 (overlap notices and memory) and 7 (relay uplink cap) | the private relay repository, with its relay core in this seam | there |
+| 9, 11, 12, 13; the hub halves of 6 (overlap notices and memory) and 7 (hub uplink cap) | the private hub repository, with its hub core in this seam | there |
 | 15, 16 | `tests/station/test_cases.py` (single station, T2) | T2 |
 
 **Case 6.** There are two stations, `alpha` and `alpha2`, on one mesh.
@@ -242,7 +242,7 @@ It has no CLI, so it cannot be deployed by accident.
   up. Bravo transmits it once: its second copy has the same `ckey` and is dropped as
   `duplicate`. Each alpha station drops the other's copy as `overlap`, because it
   heard the original on its own air.
-* **Downlink direction, before the relay knows the two networks overlap.** Both
+* **Downlink direction, before the hub knows the two networks overlap.** Both
   alpha stations get bravo's line at the same instant. Each waits `tx_delay_s` plus
   its transmit slot (`dusty.station.transmit_slot`, station.md §3): the 1 s jitter
   window is cut into slots more than one line's airtime + 0.25 s apart, and each
@@ -260,11 +260,11 @@ It has no CLI, so it cannot be deployed by accident.
   column was measured with the 16 symbols dusty used to assume, which gave a short
   line 3 slots.)
 
-  `test_case06_before_the_relay_knows_the_overlap_...` checks, run by run, that a
+  `test_case06_before_the_hub_knows_the_overlap_...` checks, run by run, that a
   duplicate happens exactly when both stations' slots are the same.
-* **v1 accepts this.** v1 supports one base station per mesh. The relay forwards to
+* **v1 accepts this.** v1 supports one base station per mesh. The hub forwards to
   every other member of the bridge, so the race above is what two stations in one
-  mesh get, and an occasional double transmission is accepted. The private relay
+  mesh get, and an occasional double transmission is accepted. The private hub
   has an overlap memory that sends a downlink to only one network of an overlapping
   pair (zero duplicates in 400 runs in its tests), but it is off by default
   (interfaces.md §12). The demo forwarder has no such memory.
@@ -302,7 +302,7 @@ Each receiver transmits:
 ## 7. `dusty sim up | say | down`
 
 ```sh
-DUSTY_SIM_TOKEN=<bravo's secret> dusty sim up --network bravo --relay 127.0.0.1:18883 --transport tcp --no-tls
+DUSTY_SIM_TOKEN=<bravo's secret> dusty sim up --network bravo --hub 127.0.0.1:18883 --transport tcp --no-tls
 dusty sim say bravo "hello from bravo" --sender Bob      # another terminal
 dusty sim down --network bravo                          # or Ctrl-C
 ```
@@ -326,10 +326,10 @@ simulated mesh leaves nothing behind.
 
 | Flag | Meaning |
 |---|---|
-| `--network`, `--relay HOST[:PORT]` | Network and relay. Both may come from a join token instead; given together with a token, they must agree with it. |
+| `--network`, `--hub HOST[:PORT]` | Network and hub. Both may come from a join token instead; given together with a token, they must agree with it. |
 | `--token` | A `dusty1:` join token or the bare secret. The default is `$DUSTY_SIM_TOKEN`, which keeps it out of `ps`. Errors never echo it. |
-| `--transport websockets\|tcp` | Default `websockets`, as `dusty relay join`. |
-| `--no-tls`, `--ca-file`, `--ws-path` | Connection details, as `dusty relay join`. |
+| `--transport websockets\|tcp` | Default `websockets`, as `dusty hub join`. |
+| `--no-tls`, `--ca-file`, `--ws-path` | Connection details, as `dusty hub join`. |
 | `--bridge`, `--channel` | Default `friends` and `dusty`. |
 | `--radio-name` | Default `BaseStation`. |
 

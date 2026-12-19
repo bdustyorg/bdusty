@@ -20,14 +20,14 @@ def register(subparsers) -> None:
     p = subparsers.add_parser(
         "setup", help="wizard: pick boards, flash, configure, set up the station",
         description="Walk through picking boards, flashing, configuring, the station and the "
-                    "relay. Every step shows the dusty command it runs.",
+                    "hub. Every step shows the dusty command it runs.",
         epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--plan", action="store_true", help="print the steps and do nothing")
     p.add_argument("--radio", action="append", metavar="SPEC", default=[],
                    help="board=ID[,role=ROLE][,port=PATH][,name=NAME]; once per radio "
                         "(skips the questions)")
     p.add_argument("--network", default="", help="your network's public name, e.g. alpha")
-    p.add_argument("--token", default="", help="join token from the relay operator ('-' reads stdin)")
+    p.add_argument("--token", default="", help="join token from the hub operator ('-' reads stdin)")
     p.add_argument("--channel", default="dusty", help="private channel to bridge (default: dusty)")
     p.add_argument("--channel-secret", default="", metavar="HEX",
                    help="use this channel secret on every companion (replaces a different "
@@ -82,7 +82,7 @@ def run(args: argparse.Namespace) -> int:
             return 1
         if any(r.role == "companion-usb" for r in W.complete(radios, cat)):
             network = network or input("Network name (public; lowercase letters, digits, - and _): ").strip()
-            token = token or getpass.getpass("Join token from the relay operator (Enter to skip): ").strip()
+            token = token or getpass.getpass("Join token from the hub operator (Enter to skip): ").strip()
 
     if network:
         from ..topics import TopicError, check_network_name

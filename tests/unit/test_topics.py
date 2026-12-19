@@ -33,7 +33,7 @@ def test_filter_validation(f, ok):
 
 
 def test_trailing_newline_rejected():
-    for bad in ("alpha\n", "relay\n", "viewer\n"):
+    for bad in ("alpha\n", "hub\n", "viewer\n"):
         with pytest.raises(topics.TopicError):
             topics.check_name(bad)
         with pytest.raises(topics.TopicError):

@@ -4,7 +4,7 @@
 #
 # A hub-side parser turns these lines into <device>/<key> readings, so a LoRa
 # camera lands on the same device page as a WiFi one. The dusty base station
-# uses the uplink patterns only to keep camera lines OFF the relay: a channel
+# uses the uplink patterns only to keep camera lines OFF the hub: a channel
 # text that matches one is published view-only and never bridged.
 
 [uplink.det]

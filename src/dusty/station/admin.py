@@ -1,4 +1,4 @@
-"""Helpers behind ``dusty station ...`` and ``dusty relay ...``: config files, serial
+"""Helpers behind ``dusty station ...`` and ``dusty hub ...``: config files, serial
 port listing, the systemd unit text, the join edit and the status reports.
 
 Plain functions without argparse, so tests and the setup wizard can call them.
@@ -75,7 +75,7 @@ def apply_join(token: C.JoinToken, *, existing: C.StationConfig | None = None,
                channel: str = DEFAULT_CHANNEL, bridge: str = DEFAULT_BRIDGE,
                allow_public: bool = False, transport: str | None = None, tls: bool = True,
                ca_file: str | None = None, receive_only: bool = False) -> C.StationConfig:
-    """The config after ``dusty relay join``: [relay] from the token, the network from
+    """The config after ``dusty hub join``: [hub] from the token, the network from
     the token, and one [[bridge]] for ``channel`` (replacing one with the same name or
     channel). Raises ConfigError for ``Public`` without ``allow_public``."""
     if is_public_channel(channel) and not allow_public:
@@ -84,8 +84,8 @@ def apply_join(token: C.JoinToken, *, existing: C.StationConfig | None = None,
             "Internet traffic on it needs the mesh's agreement. Use a private channel such as "
             f"{DEFAULT_CHANNEL!r}, or pass --allow-public if your mesh agrees.")
     cfg = existing if existing is not None else C.StationConfig(network=token.network)
-    old = cfg.relay
-    relay = C.RelayConfig(
+    old = cfg.hub
+    hub = C.HubLink(
         host=token.host,
         port=token.port if token.port is not None else 443,
         transport=transport or "websockets",
@@ -99,13 +99,13 @@ def apply_join(token: C.JoinToken, *, existing: C.StationConfig | None = None,
     bridges += (C.BridgeConfig(name=bridge, channel=channel,
                                allow_public=bool(allow_public and is_public_channel(channel))),)
     views = tuple(v for v in cfg.views if channel_key(v.channel) != key)
-    new = replace(cfg, network=token.network, relay=relay, bridges=bridges, views=views)
+    new = replace(cfg, network=token.network, hub=hub, bridges=bridges, views=views)
     return C.loads(C.to_toml(new))      # full validation (names, duplicates, Public)
 
 
 def leave_config(cfg: C.StationConfig) -> C.StationConfig:
-    """Forget the relay (the station runs local-only); bridges stay for a later join."""
-    return replace(cfg, relay=C.RelayConfig())
+    """Forget the hub (the station runs local-only); bridges stay for a later join."""
+    return replace(cfg, hub=C.HubLink())
 
 
 def limits_summary(cfg: C.StationConfig) -> list[str]:
@@ -121,8 +121,8 @@ def limits_summary(cfg: C.StationConfig) -> list[str]:
         "to notice another station on your mesh",
         f"each line at most {lim.max_on_air_bytes} bytes, shown as \"[network] Name: text\"",
     ]
-    if not cfg.relay.transmit:
-        lines.insert(0, "receive-only: nothing from the relay is ever transmitted ([relay] transmit = false)")
+    if not cfg.hub.transmit:
+        lines.insert(0, "receive-only: nothing from the hub is ever transmitted ([hub] transmit = false)")
     return lines
 
 
@@ -206,10 +206,10 @@ def recent_transmissions(cfg: C.StationConfig, now: float | None = None) -> int 
 
 
 def status_report(cfg: C.StationConfig, state: dict | None, now: float | None = None,
-                  relay_only: bool = False) -> str:
-    """Human-readable text for ``dusty station status`` / ``dusty relay status``."""
+                  hub_only: bool = False) -> str:
+    """Human-readable text for ``dusty station status`` / ``dusty hub status``."""
     now = time.time() if now is None else now
-    r = cfg.relay
+    r = cfg.hub
     lines: list[str] = []
     if state is None:
         lines.append(f"station {cfg.network}: no state yet (it has not run with this config)")
@@ -224,26 +224,26 @@ def status_report(cfg: C.StationConfig, state: dict | None, now: float | None = 
             bus = state.get("bus") or {}
             conn = ", connected" if bus.get("connected") and is_live(state, now) \
                 else ", not connected" + (f" ({bus['error']})" if bus.get("error") and is_live(state, now) else "")
-        lines.append(f"  relay     {r.host}:{r.port} {r.transport}{' tls' if r.tls else ' (no tls)'}{conn}; "
+        lines.append(f"  hub       {r.host}:{r.port} {r.transport}{' tls' if r.tls else ' (no tls)'}{conn}; "
                      f"transmit {'on' if r.transmit else 'off (receive-only)'}")
     else:
-        lines.append("  relay     none (local only; `dusty relay join <token>` to join one)")
+        lines.append("  hub       none (local only; `dusty hub join <token>` to join one)")
     for b in cfg.bridges:
         lines.append(f"  bridge    {b.name}: local channel {b.channel!r}")
-    if not relay_only:
+    if not hub_only:
         for v in cfg.views:
             lines.append(f"  view      {v.channel!r} (published read-only)")
     if state is not None:
         radio = state.get("radio") or {}
         info = radio.get("info") or {}
-        if not relay_only:
+        if not hub_only:
             if info:
                 lines.append(f"  radio     {info.get('name')} {radio.get('state')}, {info.get('freq')} MHz, "
                              f"BW {info.get('bw')} kHz, SF{info.get('sf')}, CR 4/{info.get('cr')}")
             else:
                 lines.append(f"  radio     {radio.get('state', 'unknown')}")
         c = state.get("counters") or {}
-        if not relay_only:
+        if not hub_only:
             lines.append(f"  heard     {c.get('heard', 0)} (kept home {c.get('kept_home', 0)}, "
                          f"camera lines {c.get('camera_line', 0)})")
         lines.append(f"  sent up   bridge {c.get('up_bridge', 0)}, view {c.get('up_chan', 0)}, "
@@ -263,7 +263,7 @@ def status_report(cfg: C.StationConfig, state: dict | None, now: float | None = 
                      f"{lim.get('queue_max', cfg.limits.queue_max)}")
     tx = recent_transmissions(cfg, now)
     if tx is not None:
-        lines.append(f"  last hour {tx} transmission(s) from the relay")
+        lines.append(f"  last hour {tx} transmission(s) from the hub")
     lines.append("  enforced:")
     lines += [f"    {s}" for s in limits_summary(cfg)]
     return "\n".join(lines)

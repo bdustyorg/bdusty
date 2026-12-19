@@ -1,12 +1,12 @@
 # owner: T5
 """``dusty setup``: which boards, which role each, guide, flash, config, station init,
-relay join.
+hub join.
 
 Every step is a ``dusty`` command line. The wizard shows it and then:
 - runs T5's own steps (doctor, radio flash, radio config) in-process;
 - runs ``guide`` and ``station init`` as subprocesses of the same entry point
   (``python -m dusty.cli``);
-- runs ``relay join`` in-process too, so the join token's secret never shows up in
+- runs ``hub join`` in-process too, so the join token's secret never shows up in
   another process's command line (``ps``);
 - when a step owned by another task is still a stub in this dusty, prints the command
   for the user to run later instead.
@@ -36,7 +36,7 @@ PLACEHOLDER_PORT = "/dev/serial/by-id/<port>"
 DEFAULT_NAMES = {"companion-usb": "BaseStation", "companion-ble": "Handheld", "repeater": "Repeater"}
 REDACT = {"--channel-secret"}
 SECRET_FROM_FIRST = "<first-companion-channel-secret>"
-OTHER_STEPS = {"guide", "station-init", "relay-join"}  # owned by T2/T6: may still be stubs
+OTHER_STEPS = {"guide", "station-init", "hub-join"}  # owned by T2/T6: may still be stubs
 SUBPROCESS_STEPS = {"guide", "station-init"}
 
 
@@ -108,7 +108,7 @@ class Step:
         for a in self.argv:
             shown.append("****" if hide and not a.startswith("<") else a)
             hide = a in REDACT
-        if self.key == "relay-join" and len(shown) > 2 and shown[2] != "-":
+        if self.key == "hub-join" and len(shown) > 2 and shown[2] != "-":
             shown[2] = _redact_token(shown[2])
         return "dusty " + shlex.join(shown)
 
@@ -154,8 +154,8 @@ def build_steps(radios: list[RadioSpec], *, cat: Catalog | None, network: str = 
                           ["station", "init", "--network", network or "<network>",
                            "--port", base.port or PLACEHOLDER_PORT],
                           net_missing + ([] if base.port else ["port"])))
-        steps.append(Step("relay-join", "join the relay (needs a token from the relay operator)",
-                          ["relay", "join", token or "-", "--channel", channel],
+        steps.append(Step("hub-join", "join the hub (needs a token from the hub operator)",
+                          ["hub", "join", token or "-", "--channel", channel],
                           [] if token else ["token"]))
         steps.append(Step("station-run", "start the station (keeps running; or install-service)",
                           ["station", "run"]))

@@ -1,11 +1,11 @@
 # Privacy
 
-What dusty makes public, what the relay operator can see, and what never leaves your
-mesh. Read this before you join a relay.
+What dusty makes public, what the hub operator can see, and what never leaves your
+mesh. Read this before you join a hub.
 
 ## Public: anyone can see it
 
-- **Your network name.** The relay's status page lists every network, whether it is
+- **Your network name.** The hub's status page lists every network, whether it is
   online, and how many messages it has passed. That is why the name should be a
   pseudonym, not your surname or your town.
 - **Your radios' names, and whatever MeshCore broadcasts.** This is MeshCore, not
@@ -21,9 +21,9 @@ People on the other meshes see each bridged message as `[yournetwork] RadioName:
 They see your network name, the sending radio's name, and the text. Anyone in radio
 range of their mesh who has their `dusty` channel key sees it too.
 
-## The relay operator
+## The hub operator
 
-The relay passes plain text, so the person who runs the relay can read:
+The hub passes plain text, so the person who runs the hub can read:
 
 - every message on your bridged channel, with the sending radio's name and the time;
 - what's on channels you publish read-only (`[[view]]`) and sensor readings you
@@ -31,22 +31,22 @@ The relay passes plain text, so the person who runs the relay can read:
 - your station's Internet address and when it is online;
 - how many messages your station sent and received, and what it dropped.
 
-Anyone with the relay's read-only viewer password (`dusty watch`) can read the same
-bridged messages, read-only channels and readings.
+The operator has a read-only password (`viewer`, used by `dusty watch`) that shows all of
+this for every network. It stays with the operator and is not given to members.
 
 dusty has no end-to-end encryption between meshes yet. Bridge only what you're happy
-for the relay operator to read.
+for the hub operator to read.
 
 ## What stays on your computer and your mesh
 
-- **Direct messages.** Never bridged, never sent to the relay.
+- **Direct messages.** Never bridged, never sent to the hub.
 - **Channels you didn't list.** Only channels under `[[bridge]]` or `[[view]]` in
   `station.toml` ever leave your mesh.
 - **Channel keys.** The `dusty` channel's key stays on your radios (and wherever you
-  wrote it down). dusty doesn't store it, and the relay never sees it.
+  wrote it down). dusty doesn't store it, and the hub never sees it.
 - **Radio identity keys and admin passwords.** They stay on the radios.
-- **Your relay secret** (from the join token) is stored in
-  `~/.config/dusty/secrets.env`, readable only by you. It is sent only to the relay,
+- **Your hub secret** (from the join token) is stored in
+  `~/.config/dusty/secrets.env`, readable only by you. It is sent only to the hub,
   as your station's password.
 - **The station's database** in `~/.local/state/dusty/` (what was heard and sent, for
   duplicate checks and limits) stays on the base station computer.
@@ -59,8 +59,7 @@ for the relay operator to read.
 - **`/dev/serial/by-id/` names contain serial numbers** (sometimes a MAC address).
   `dusty doctor` and error messages can show them. Remove them before you share output.
 - **The join token is a password.** Don't share it, and don't put it in a screenshot.
-- **`secrets.env` holds your relay secret** (and the viewer password, if you have
-  one). Never send it to anyone, and keep it out of
+- **`secrets.env` holds your hub secret.** Never send it to anyone, and keep it out of
   backups that others can read.
 - **Logs and screenshots** can contain radio names, network names, the path of your
   home folder (which includes your user name) and your computer's name. [First tester](first-tester.md) shows
@@ -68,6 +67,6 @@ for the relay operator to read.
 
 ## Leaving
 
-`dusty relay leave` deletes the relay settings and the secret from your computer;
-after a restart the station runs local only. Ask the relay operator to delete your network on their side
+`dusty hub leave` deletes the hub settings and the secret from your computer;
+after a restart the station runs local only. Ask the hub operator to delete your network on their side
 too; that removes your login and your name from the status page.

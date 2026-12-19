@@ -1,6 +1,6 @@
-# Relay contract, version 1
+# Hub contract, version 1
 
-The rules every station, relay and viewer follows on the broker. Code:
+The rules every station, hub and viewer follows on the broker. Code:
 `src/dusty/topics.py` and `src/dusty/wire.py`. Golden vectors: `../vectors/relay_*.json`
 (regenerate with `python3 contracts/vectors/generate.py`; never by hand).
 
@@ -14,15 +14,15 @@ of anything outside `[a-z0-9_-]` replaced by `-`, trimmed and cut to 48 characte
 
 | Topic | Writer | Readers | Payload | Retained |
 |---|---|---|---|---|
-| `dusty/v1/status/<net>` | station `<net>` (also its last will) | relay, viewers | Status | yes |
-| `dusty/v1/up/<net>/bridge/<bridge>` | station `<net>` | relay, viewers | Envelope | no |
+| `dusty/v1/status/<net>` | station `<net>` (also its last will) | hub, viewers | Status | yes |
+| `dusty/v1/up/<net>/bridge/<bridge>` | station `<net>` | hub, viewers | Envelope | no |
 | `dusty/v1/up/<net>/chan/<slug>` | station `<net>` | viewers | ViewMessage | no |
 | `dusty/v1/up/<net>/sensor/<slug>` | station `<net>` | viewers | SensorMessage | no |
-| `dusty/v1/down/<net>/bridge/<bridge>` | relay | station `<net>` | Envelope | no |
-| `dusty/v1/notice/<net>` | relay | station `<net>` | Notice | no |
+| `dusty/v1/down/<net>/bridge/<bridge>` | hub | station `<net>` | Envelope | no |
+| `dusty/v1/notice/<net>` | hub | station `<net>` | Notice | no |
 
 A station subscribes to `dusty/v1/down/<net>/bridge/+` and `dusty/v1/notice/<net>`.
-The relay subscribes to `dusty/v1/up/+/bridge/+` and `dusty/v1/status/+`. A viewer
+The hub subscribes to `dusty/v1/up/+/bridge/+` and `dusty/v1/status/+`. A viewer
 subscribes to `dusty/v1/up/#` and `dusty/v1/status/#`.
 
 Sessions are clean and nothing but status is retained: a station that was offline
@@ -31,7 +31,7 @@ receives nothing old when it returns.
 ## Logins and ACL
 
 One login per network: username = network name, password = a random secret made by
-the relay operator (the join token). The MQTT client id is also the network name, so a
+the hub operator (the join token). The MQTT client id is also the network name, so a
 second station with the same login replaces the first. `relay` is the hub daemon.
 `viewer` is the operator's read-only login and sees every network's messages, so it is
 never handed to members. `recorder` reads uplinks for the message history and nothing
@@ -50,7 +50,7 @@ Verified against eclipse-mosquitto 2.1.2:
 
 All payloads are UTF-8 JSON objects of at most 1024 bytes, with `"v": 1`. Receivers
 ignore keys they do not know (a new optional key keeps `v`); a breaking change gets
-`dusty/v2/` topics and the relay serves both for one release.
+`dusty/v2/` topics and the hub serves both for one release.
 
 ### Envelope (`envelope.schema.json`)
 
@@ -61,7 +61,7 @@ ignore keys they do not know (a new optional key keeps `v`); a breaking change g
 | Key | Meaning |
 |---|---|
 | `origin` | the network whose radio heard the message; unchanged on the downlink |
-| `bridge` | the relay-side bridge name (not the local channel name) |
+| `bridge` | the hub-side bridge name (not the local channel name) |
 | `sender`, `text` | from MeshCore's `Name: message` (sender `""` if there was no prefix) |
 | `sent_at` | the sender's clock in unix seconds as heard, `0` if its clock was unset |
 | `heard_at` | the origin station's clock in unix seconds when heard |
@@ -107,7 +107,7 @@ and ending with `..` when cut. The bytes include the marker and the `..`.
 The marker regex `^\[[a-z0-9_-]{1,32}\] ` is the loop guard: a station never sends up
 a heard message whose text (after `Name: `) matches it, even a hand-typed one.
 
-## What a relay must do
+## What a hub must do
 
 1. Accept `up/<net>/bridge/<b>` only from login `<net>` (the ACL enforces it).
 2. Parse the envelope, set `origin` to `<net>` from the topic and reject the message

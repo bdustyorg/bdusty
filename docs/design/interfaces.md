@@ -18,7 +18,7 @@ Contents: [1 Layout and ownership](#1-layout-and-ownership) ·
 [7 Airtime](#7-airtime) · [8 Bus](#8-bus) · [9 Radio](#9-radio) ·
 [10 Contracts directory](#10-contracts-directory) ·
 [11 How the station uses these (informative)](#11-how-the-station-uses-these-informative) ·
-[12 Relay server (private)](#12-relay-server-private) ·
+[12 Hub server (private)](#12-hub-server-private) ·
 [13 Simulator notes](#13-simulator-notes) · [14 Verified facts](#14-verified-facts) ·
 [15 Privacy tooling](#15-privacy-tooling) · [16 Open questions](#16-open-questions)
 
@@ -32,7 +32,7 @@ contracts/                                    T1   wire contracts, shipped in th
 src/dusty/__init__.py                         T1   __version__, contracts_dir()
 src/dusty/cli.py, plugins.py                  T1   argparse entry point, plugin loader
 src/dusty/commands/__init__.py                T1   stub(), group()
-src/dusty/commands/{station,relay,watch}.py   T2
+src/dusty/commands/{station,hub,watch}.py   T2
 src/dusty/commands/sim.py                     T4
 src/dusty/commands/{setup,doctor,boards,radio}.py  T5
 src/dusty/commands/{guide,add}.py             T6
@@ -53,9 +53,9 @@ mk/<task>.mk                                  each task's own make targets
 docs/design/interfaces.md                     T1 (this file)
 ```
 
-The relay **server** is not in this repo. It lives in the private `dusty-relay` repo and
-adds `dusty relayd` through the plugin mechanism (section 3). Everything a client needs
-(wire, topics, bus, contracts, station-side `dusty relay`) is public and MIT licensed.
+The hub **server** is not in this repo. It lives in the private `dusty-hub` repo and
+adds `dusty hubd` through the plugin mechanism (section 3). Everything a client needs
+(wire, topics, bus, contracts, station-side `dusty hub`) is public and MIT licensed.
 
 Rules: only T1 changes `pyproject.toml`, `uv.lock`, `cli.py`, `tests/conftest.py`,
 `tests/helpers/` and `Makefile`. Never run `uv sync`, `uv add` or `uv lock` here; ask T1
@@ -81,7 +81,7 @@ make test | test-unit | test-integration | privacy
 - **Isolation.** `pytest_configure` (in `tests/conftest.py`) runs before any fixture of
   any scope and before import-time code. It points `DUSTY_CONFIG_DIR`,
   `DUSTY_STATE_DIR` and `DUSTY_CACHE_DIR` at a throwaway session directory, sets
-  `DUSTY_NO_PLUGINS=1`, and removes `DUSTY_RELAY_SECRET` / `DUSTY_VIEWER_PASSWORD`.
+  `DUSTY_NO_PLUGINS=1`, and removes `DUSTY_HUB_SECRET` / `DUSTY_VIEWER_PASSWORD`.
   Then **`isolated_dirs`** (autouse, function scope) gives each test its own three
   directories under `tmp_path` and returns the config dir. No test, fixture or module
   can touch the real `~/.config/dusty`.
@@ -135,7 +135,7 @@ why_unavailable() -> str | None        # "podman not found" / "image ... not pre
 help and exits 0.
 
 Built-in commands, in `--help` order (`cli.COMMANDS`):
-`setup, doctor, boards, guide, radio, station, relay, watch, sim, add`. Each one is
+`setup, doctor, boards, guide, radio, station, hub, watch, sim, add`. Each one is
 `dusty.commands.<name>`, which exposes:
 
 ```python
@@ -167,7 +167,7 @@ q = sub.add_parser("flash", help=...); q.set_defaults(func=run_flash)
 ```toml
 [project.entry-points."dusty.plugins"]
 cam = "dusty_cam.plugin"          # adds `dusty cam ...`
-relayd = "dusty_relay.cli"        # the private relay server: `dusty relayd ...`
+hubd = "dusty_hub.plugin"        # the private hub server: `dusty hubd ...`
 ```
 
 A plugin that raises while loading prints one line,
@@ -201,19 +201,19 @@ to_toml(cfg) -> str                       # loads(to_toml(cfg)) == cfg (source a
 
 | Section / key | Type | Default | Notes |
 |---|---|---|---|
-| `network` | str | required | `^[a-z0-9_-]{1,32}$`, not `relay`/`viewer`; public pseudonym |
+| `network` | str | required | `^[a-z0-9_-]{1,32}$`, not a reserved name (§5); public pseudonym |
 | `[station] db` | str | `""` | `""` means `state_dir()/station-<network>.db` (`cfg.db_path`) |
 | `[radio] serial_port` | str | `""` | `/dev/serial/by-id/...` |
 | `[radio] baudrate` | int | 115200 | |
 | `[radio] fake` | str | `""` | FakeRadio script; resolved relative to the config file |
-| `[relay] host` | str | `""` | `""` means no relay (`cfg.relay_enabled` is False); host or IPv4 only |
-| `[relay] port` | int | 443 | |
-| `[relay] transport` | str | `"websockets"` | or `"tcp"` |
-| `[relay] tls` | bool | true | |
-| `[relay] path` | str | `"/mqtt"` | WebSocket path (added by T1) |
-| `[relay] ca_file` | str | `""` | self-signed relays only (added by T1) |
-| `[relay] transmit` | bool | true | false means receive-only: downlinks are never transmitted |
-| `[[bridge]] name` | str | required | relay-side bridge name, topic level |
+| `[hub] host` | str | `""` | `""` means no hub (`cfg.hub_enabled` is False); host or IPv4 only |
+| `[hub] port` | int | 443 | |
+| `[hub] transport` | str | `"websockets"` | or `"tcp"` |
+| `[hub] tls` | bool | true | |
+| `[hub] path` | str | `"/mqtt"` | WebSocket path (added by T1) |
+| `[hub] ca_file` | str | `""` | self-signed hubs only (added by T1) |
+| `[hub] transmit` | bool | true | false means receive-only: downlinks are never transmitted |
+| `[[bridge]] name` | str | required | hub-side bridge name, topic level |
 | `[[bridge]] channel` | str | required | local channel name, 1-32 chars |
 | `[[bridge]] allow_public` | bool | false | required to bridge `Public` (case-insensitive, `#` ignored) |
 | `[[view]] channel` | str | required | published view-only; `Public` is allowed here |
@@ -254,7 +254,7 @@ or updates the file with mode 0600. `delete_secret(name) -> bool`,
 
 | Name | Holds |
 |---|---|
-| `DUSTY_RELAY_SECRET` (`SECRET_RELAY`) | the station's broker password; username = network name |
+| `DUSTY_HUB_SECRET` (`SECRET_HUB`) | the station's broker password; username = network name |
 | `DUSTY_VIEWER_PASSWORD` (`SECRET_VIEWER`) | the read-only `viewer` login (`VIEWER_USERNAME`) for `dusty watch` |
 | `[[sensor]] password_env` value | a sensor node's login |
 
@@ -263,14 +263,14 @@ or updates the file with mode 0600. `delete_secret(name) -> bool`,
 `dusty1:<host>[:<port>]:<network>:<secret>`. `parse_join_token(s) -> JoinToken(host,
 network, secret, port: int | None)`, and `str(token)` gives the string back.
 - `host`: `[A-Za-z0-9.-]`, no scheme, no IPv6.
-- `secret`: `[A-Za-z0-9_-]{16,128}`. Relay operators use `secrets.token_urlsafe(32)`.
-- No port means the hosted relay: 443, WebSocket, TLS, path `/mqtt`. With a port, the
-  same defaults apply unless `dusty relay join --transport tcp --no-tls` overrides them
+- `secret`: `[A-Za-z0-9_-]{16,128}`. Hub operators use `secrets.token_urlsafe(32)`.
+- No port means the hosted hub: 443, WebSocket, TLS, path `/mqtt`. With a port, the
+  same defaults apply unless `dusty hub join --transport tcp --no-tls` overrides them
   (local stacks).
 - Errors never echo the secret.
 
-`dusty relay join` (T2) writes `[relay] host/port` to station.toml with `to_toml` and
-the secret with `write_secret(SECRET_RELAY, ...)`.
+`dusty hub join` (T2) writes `[hub] host/port` to station.toml with `to_toml` and
+the secret with `write_secret(SECRET_HUB, ...)`.
 
 ## 5. Topics
 
@@ -315,7 +315,7 @@ class Envelope:
     id: str         # 16 lowercase hex
     ckey: str       # 16 lowercase hex
     origin: str     # network that heard it; unchanged on downlinks
-    bridge: str     # relay-side bridge name
+    bridge: str     # hub-side bridge name
     sender: str     # "" allowed; <= 32 chars, no control chars
     text: str       # 1-400 UTF-8 bytes, no NUL
     sent_at: int    # sender clock, unix s, 0 if unset (kept raw)
@@ -324,7 +324,7 @@ class Envelope:
 
 Envelope.create(origin, bridge, sender, text, sent_at, heard_at, hops=0) -> Envelope  # computes ids
 env.expected_id(), env.expected_ckey(), env.to_dict(), env.to_json(), env.to_bytes()
-env.with_origin(net) -> Envelope           # replaces origin, keeps id (the relay's check)
+env.with_origin(net) -> Envelope           # replaces origin, keeps id (the hub's check)
 to_json(env) -> str                        # compact, field order, ensure_ascii=False
 from_json(data: str | bytes | dict, verify_ids=True) -> Envelope
 validate(env, verify_ids=True) -> env
@@ -421,7 +421,7 @@ meshcore_preamble(sf) -> int      # 32 at SF5-8, 16 at SF9-12 (MeshCore 1.19.0, 
 
 ## 8. Bus
 
-`dusty.bus`. Station, viewer, simulator and the private relay talk to the broker only
+`dusty.bus`. Station, viewer, simulator and the private hub talk to the broker only
 through this.
 
 ```python
@@ -599,7 +599,7 @@ never by a path relative to the repo.
 |---|---|
 | `relay/topics.md` | the wire rules in prose |
 | `relay/{envelope,status,notice,view,sensor}.schema.json` | JSON Schema 2020-12. Code checks more: byte limits, reserved names, ids |
-| `relay/acl` | reference broker ACL (the private relay deploys it; the simulator enforces it) |
+| `relay/acl` | reference broker ACL (the private hub deploys it; the simulator enforces it) |
 | `mesh/lines.toml` | camera line grammar (canonical). The station keeps lines that match `uplink.*.pattern` off the bridge |
 | `vectors/relay_{ids,marker,truncate,on_air,parse_channel_text,envelopes,topics}.json` | golden vectors |
 | `vectors/generate.py` | regenerates them from the formulas without importing `dusty`. `--check` is a test |
@@ -608,7 +608,7 @@ never by a path relative to the repo.
 Each vector file is `{"description", "cases": [...]}`, except `relay_envelopes.json`
 (`valid`, `tolerated`, `invalid` with `schema_detects`) and `relay_topics.json`
 (`build`, `bad_network_names`, `good_network_names`, `parse_invalid`, `matches`). The
-replay code is in `tests/unit/test_vectors.py`. Station, relay and simulator tests
+replay code is in `tests/unit/test_vectors.py`. Station, hub and simulator tests
 should replay the ones they touch.
 
 ## 11. How the station uses these (informative)
@@ -641,25 +641,25 @@ This is not frozen. It shows how the pieces are meant to fit, for T2 and T4.
 5. `send_channel(bridge.channel, format_on_air(env, min(cfg.limits.max_on_air_bytes,
    on_air_budget(info.name))))`.
 6. Record the id and the transmitted string.
-7. Skip all of this when `cfg.relay.transmit` is false.
+7. Skip all of this when `cfg.hub.transmit` is false.
 
 **Status.** `set_will(status(net), Status.will().to_bytes())`. Then, in `on_connect`,
 publish `Status("online", now, radio_state)` retained with qos 1. Before a clean close,
 publish `Status("offline", now)` retained.
 
-## 12. Relay server (private)
+## 12. Hub server (private)
 
-The relay daemon is in the private `dusty-relay` repo and plugs in as `dusty relayd`.
-The public contract below is everything a compatible relay must do. Station and
+The hub daemon is in the private `dusty-hub` repo and plugs in as `dusty hubd`.
+The public contract below is everything a compatible hub must do. Station and
 simulator code may assume it.
 
 1. **Broker and logins.** The broker is mosquitto. Each network has one login whose
    username is the network name and whose password is the join-token secret. The
-   relay daemon uses login `relay`, and read-only viewers use `viewer`. The ACL is
+   hub daemon uses login `relay`, and read-only viewers use `viewer`. The ACL is
    `contracts/relay/acl`, or one that grants exactly the same rights; the parity test
    shows what those rights are. Broker limits: `message_size_limit 1024` and 50
    connections.
-2. **Subscribe.** The relay subscribes to `dusty/v1/up/+/bridge/+` (and
+2. **Subscribe.** The hub subscribes to `dusty/v1/up/+/bridge/+` (and
    `dusty/v1/status/+` for its status page). It ignores `chan` and `sensor` topics and
    never reads message text for anything but forwarding.
 3. **Validate.** It applies `topics.parse(topic)` and then `wire.from_json(payload)`.
@@ -668,8 +668,8 @@ simulator code may assume it.
    topic and checking `id`: a forged origin cannot pass, because `id` covers `origin`.
    Rejections are counted, and the sender may get `Notice("rejected", ...)`.
 4. **Membership.** It forwards only when the origin network is a member of the bridge
-   in the relay's own configuration. A non-member gets a `rejected` notice. Each
-   bridge's member list is per-bridge opt-in on the relay side; the station opts in
+   in the hub's own configuration. A non-member gets a `rejected` notice. Each
+   bridge's member list is per-bridge opt-in on the hub side; the station opts in
    with `[[bridge]]`.
 5. **Forward.** It publishes the envelope **unchanged** (same bytes are fine) to
    `dusty/v1/down/<member>/bridge/<bridge>` for every member except the origin, with
@@ -677,7 +677,7 @@ simulator code may assume it.
 6. **Dedup.** It drops an `id` it has seen in the last 10 minutes.
 7. **Overlap.** If two networks send up the same `ckey` within 10 minutes, it forwards
    neither copy to the other. Both get `Notice("overlap", at, bridge=b, other=<the
-   other network>)`. The private relay also has an *overlap memory*
+   other network>)`. The private hub also has an *overlap memory*
    (`[limits] overlap_memory_s`): if on, it remembers such a pair and sends later
    downlinks to only one network of the pair. It is **off by default** (0), so step 5
    holds as written: every member except the origin gets every message.
@@ -688,18 +688,18 @@ simulator code may assume it.
 9. **Status.** `/api/status` shows online or offline per network (from the retained
    `status` topics) and message counts. It never shows text or node names. Its shape
    is `contracts/relay/api-status.example.json`; the site's status page reads it, and
-   both this repo's site test and the relay's HTTP test check against that file.
+   both this repo's site test and the hub's HTTP test check against that file.
 10. **Clean sessions** and no retained downlinks, so a station that reconnects gets no
     burst.
 
-**v1 supports one base station per mesh.** The relay forwards each message to every
+**v1 supports one base station per mesh.** The hub forwards each message to every
 other member of the bridge. If two stations share radio range, each drops a downlink
-it has already heard on air and the relay sends both an `overlap` notice; an
+it has already heard on air and the hub sends both an `overlap` notice; an
 occasional double transmission is accepted.
 
 The public simulator does not need the private daemon. For `dusty sim demo`, T4 may
 use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
-`relay` login. The private relay is tested against the same contract with
+`relay` login. The private hub is tested against the same contract with
 `dusty.testing.start_broker(acl=contracts_dir() / "relay" / "acl", ...)`.
 
 ## 13. Simulator notes
@@ -760,8 +760,8 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
 ## 16. Open questions
 
 1. **Verified on hardware, 2026-12-07** (a Heltec V3 on companion 1.19.0, the local
-   relay stack and a MeshCore 1.17 V4 on the same mesh; the session is recorded in
-   `dusty-relay/docs/local-test.md`):
+   hub stack and a MeshCore 1.17 V4 on the same mesh; the session is recorded in
+   `dusty-hub/docs/local-test.md`):
    - **Own sends are not echoed.** The companion firmware does not deliver its own
      channel sends back to the app, even when a repeater in direct range re-floods
      them: with a repeater answering node-discover (SNR about 12.5), one send on
@@ -817,7 +817,7 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
      stays as a second line (the seen table is finite).
 2. A `Public` channel in a `[[view]]` is allowed (view-only, never transmitted).
    PLAN only forbids bridging it. The owner may want `allow_public` there too.
-3. `Notice` rate limiting (one per minute per kind) is a relay-side choice that
+3. `Notice` rate limiting (one per minute per kind) is a hub-side choice that
    section 12 states. It is not in PLAN.
 4. The join token carries no transport or TLS flag. A port-bearing token for a local
-   stack needs `dusty relay join --transport tcp --no-tls`.
+   stack needs `dusty hub join --transport tcp --no-tls`.

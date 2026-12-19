@@ -1,11 +1,11 @@
-"""MQTT topic layout for the relay (contract: contracts/relay/topics.md).
+"""MQTT topic layout for the hub (contract: contracts/relay/topics.md).
 
     dusty/v1/status/<net>                 station status, retained, also the last will
-    dusty/v1/up/<net>/bridge/<bridge>     station -> relay: heard on a bridged channel (Envelope)
+    dusty/v1/up/<net>/bridge/<bridge>     station -> hub: heard on a bridged channel (Envelope)
     dusty/v1/up/<net>/chan/<slug>         station -> viewers: view-only channel (ViewMessage)
     dusty/v1/up/<net>/sensor/<slug>       station -> viewers: readings (SensorMessage)
-    dusty/v1/down/<net>/bridge/<bridge>   relay -> station: transmit this (Envelope)
-    dusty/v1/notice/<net>                 relay -> station: Notice
+    dusty/v1/down/<net>/bridge/<bridge>   hub -> station: transmit this (Envelope)
+    dusty/v1/notice/<net>                 hub -> station: Notice
 
 Network and bridge names are single topic levels matching ``^[a-z0-9_-]{1,32}$``.
 ``relay``, ``viewer`` and ``recorder`` are logins on the broker and ``hub`` is the

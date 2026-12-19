@@ -163,9 +163,9 @@ def test_links_and_anchors_are_rewritten(real_site):
     assert 'href="/boards/heltec-v4/"' in doc
     assert 'href="/guide/base-station/#3-put-the-dusty-channel-on-your-handhelds"' in doc
     assert 'id="a-radio-disappears-or-flashing-fails-halfway"' in doc
-    relay = html(real_site.out, "/guide/relay/")
-    assert "https://github.com/owlmoshpit/dusty/blob/main/examples/station.example.toml" in relay
-    assert not re.search(r'href="(?!https://github\.com/)[^"]*\.md[#"]', relay)
+    hub = html(real_site.out, "/guide/hub/")
+    assert "https://github.com/owlmoshpit/dusty/blob/main/examples/station.example.toml" in hub
+    assert not re.search(r'href="(?!https://github\.com/)[^"]*\.md[#"]', hub)
 
 
 def test_static_no_cdn_and_no_js_except_status(real_site):
@@ -188,7 +188,7 @@ def test_status_page_reads_api_status(real_site):
 
 
 def test_status_js_reads_only_fields_of_the_example_status():
-    """status.js reads the shape of contracts/relay/api-status.example.json; the relay's
+    """status.js reads the shape of contracts/relay/api-status.example.json; the hub's
     own test checks its real /api/status against the same file."""
     import json
 

@@ -17,7 +17,7 @@ def cfg(text: str):
 
 def test_example_loads_and_round_trips():
     c = config.load(EXAMPLE)
-    assert c.network == "alpha" and c.relay.host == "hub.example.org" and c.relay.transmit
+    assert c.network == "alpha" and c.hub.host == "hub.example.org" and c.hub.transmit
     assert c.bridges[0].name == "friends" and c.bridge_for_channel("DUSTY") == c.bridges[0]
     assert c.view_for_channel("family").channel == "Family"
     assert c.limits.tx_per_hour == 12 and c.limits.airtime_pct == 1.0
@@ -27,8 +27,8 @@ def test_example_loads_and_round_trips():
 
 def test_defaults_minimal():
     c = cfg('network = "alpha"')
-    assert not c.relay_enabled and c.relay.port == 443 and c.relay.transport == "websockets"
-    assert c.relay.tls and c.relay.transmit and c.bridges == () and c.limits == config.LimitsConfig()
+    assert not c.hub_enabled and c.hub.port == 443 and c.hub.transport == "websockets"
+    assert c.hub.tls and c.hub.transmit and c.bridges == () and c.limits == config.LimitsConfig()
     assert c.db_path == config.state_dir() / "station-alpha.db"
 
 
@@ -39,12 +39,12 @@ def test_defaults_minimal():
     ('network = "recorder"', "reserved"),
     ('network = "hub"', "reserved"),
     ('network = "alpha"\nextra = 1', "unknown top-level key"),
-    ('network = "alpha"\n[relay]\nhots = "x"', "unknown key 'hots'"),
-    ('network = "alpha"\n[relay]\nport = "443"', "expected int"),
-    ('network = "alpha"\n[relay]\ntransmit = 1', "expected bool"),
-    ('network = "alpha"\n[relay]\ntransport = "udp"', "transport"),
-    ('network = "alpha"\n[relay]\nhost = "https://x"', "host"),
-    ('network = "alpha"\n[relay]\npassword = "x"', "secrets never go"),
+    ('network = "alpha"\n[hub]\nhots = "x"', "unknown key 'hots'"),
+    ('network = "alpha"\n[hub]\nport = "443"', "expected int"),
+    ('network = "alpha"\n[hub]\ntransmit = 1', "expected bool"),
+    ('network = "alpha"\n[hub]\ntransport = "udp"', "transport"),
+    ('network = "alpha"\n[hub]\nhost = "https://x"', "host"),
+    ('network = "alpha"\n[hub]\npassword = "x"', "secrets never go"),
     ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "dusty"\nsecret = "x"', "secrets never go"),
     ('network = "alpha"\n[[bridge]]\nname = "f"', "missing 'channel'"),
     ('network = "alpha"\n[[bridge]]\nname = "F"\nchannel = "dusty"', "bridge name"),
@@ -95,14 +95,14 @@ def test_paths_follow_env(isolated_dirs, monkeypatch, tmp_path):
 
 
 def test_secrets_env_then_file(monkeypatch):
-    assert config.get_secret(config.SECRET_RELAY) == ""
-    p = config.write_secret(config.SECRET_RELAY, "from-file")
+    assert config.get_secret(config.SECRET_HUB) == ""
+    p = config.write_secret(config.SECRET_HUB, "from-file")
     assert stat.S_IMODE(os.stat(p).st_mode) == 0o600 and config.secrets_file_is_private()
     config.write_secret("OTHER", "x")
-    config.write_secret(config.SECRET_RELAY, "replaced")
-    assert config.read_secrets_file() == {"OTHER": "x", config.SECRET_RELAY: "replaced"}
-    monkeypatch.setenv(config.SECRET_RELAY, "from-env")
-    assert config.get_secret(config.SECRET_RELAY) == "from-env"
+    config.write_secret(config.SECRET_HUB, "replaced")
+    assert config.read_secrets_file() == {"OTHER": "x", config.SECRET_HUB: "replaced"}
+    monkeypatch.setenv(config.SECRET_HUB, "from-env")
+    assert config.get_secret(config.SECRET_HUB) == "from-env"
     assert config.delete_secret("OTHER") and not config.delete_secret("OTHER")
     with pytest.raises(ValueError):
         config.write_secret("lower", "x")
@@ -140,7 +140,7 @@ def test_module_scoped_fixtures_are_isolated_too(module_scoped_config_dir):
 def test_secrets_atomic_cr_rejection_and_quote_preservation(tmp_path):
     p = tmp_path / "cfg" / "secrets.env"
     with pytest.raises(ValueError, match="one line"):
-        config.write_secret("DUSTY_RELAY_SECRET", "abc\rDEF=1", p)
+        config.write_secret("DUSTY_HUB_SECRET", "abc\rDEF=1", p)
     config.write_secret("SENSOR_PW", 'my"pass', p)
     assert (p.stat().st_mode & 0o777) == 0o600
     assert (p.parent.stat().st_mode & 0o777) == 0o700

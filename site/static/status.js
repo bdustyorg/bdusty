@@ -1,5 +1,5 @@
-// dusty relay status page. Reads the relay's /api/status, whose shape is
-// contracts/relay/api-status.example.json (the relay's tests and this site's tests
+// dusty hub status page. Reads the hub's /api/status, whose shape is
+// contracts/relay/api-status.example.json (the hub's tests and this site's tests
 // both check against that file):
 //   {"v": 1, "at": ..., "networks": [{"name": "alpha", "state": "online", "radio": "up",
 //     "last_seen": ..., "since": ..., "bridges": [...], "counts": {"up": 3, ...}}], ...}
@@ -86,7 +86,7 @@
       body.appendChild(tr);
     });
     summary.textContent = nets.length === 0
-      ? "No networks have connected to this relay yet."
+      ? "No networks have connected to this hub yet."
       : online + " of " + nets.length + " network" + (nets.length === 1 ? "" : "s") + " online.";
     summary.hidden = false;
     wrap.hidden = nets.length === 0;
@@ -96,8 +96,8 @@
   }
 
   function unavailable(reason) {
-    msg.textContent = "The relay's status service isn't reachable from this page (" + reason +
-      "). That is expected on a local preview, or on a copy of the site without a relay.";
+    msg.textContent = "The hub's status service isn't reachable from this page (" + reason +
+      "). That is expected on a local preview, or on a copy of the site without a hub.";
     msg.hidden = false;
     summary.hidden = true;
     wrap.hidden = true;

@@ -1,4 +1,4 @@
-"""The station's state file: what ``dusty station status`` and ``dusty relay status`` read.
+"""The station's state file: what ``dusty station status`` and ``dusty hub status`` read.
 
 The runner rewrites it atomically every few seconds and once more on a clean stop
 (``running: false``). It sits next to the station database:
