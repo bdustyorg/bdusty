@@ -37,8 +37,8 @@ name = "friends"         # the bridge's name on the hub
 channel = "dusty"        # your radio's channel name (a private channel; see `dusty radio config`)
 allow_public = false     # bridging MeshCore's "Public" channel needs this set to true
 
-# Channels published read-only for viewers (`dusty watch`). Never transmitted
-# anywhere. Channels not listed here or under [[bridge]] stay home.
+# Channels published read-only to the hub, where its operator can read them. Never
+# transmitted anywhere. Channels not listed here or under [[bridge]] stay home.
 [[view]]
 channel = "Family"
 

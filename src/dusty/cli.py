@@ -39,6 +39,10 @@ def build_parser(plugins: bool = True) -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    words = [a for a in (sys.argv[1:] if argv is None else argv) if not a.startswith("-")]
+    if words[:1] == ["relay"]:      # its name until 2026-12; never echo the rest (a token)
+        print("dusty: `dusty relay` is now `dusty hub` (join, leave, status)", file=sys.stderr)
+        return 2
     parser = build_parser()
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,

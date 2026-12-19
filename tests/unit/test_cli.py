@@ -90,3 +90,11 @@ def test_register_does_not_import_heavy_libraries():
             "print(sorted(m for m in ('meshcore', 'paho') if m in sys.modules))")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.stdout.strip() == "[]", r.stderr
+
+
+@pytest.mark.parametrize("argv", [["relay", "join", "dusty1:hub.example.org:alpha:S3cret"],
+                                  ["-v", "relay", "status"], ["relay"]])
+def test_the_old_relay_command_says_where_it_went(argv, capsys):
+    assert cli.main(argv) == 2
+    err = capsys.readouterr().err
+    assert "is now `dusty hub`" in err and "S3cret" not in err
