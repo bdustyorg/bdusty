@@ -43,6 +43,24 @@ def test_protected_from_env_and_radio_toml(world, isolated_dirs, monkeypatch):
     assert a in got and b in got and "/dev/serial/by-id/usb-EXAMPLE-if00" in got
 
 
+def test_the_list_from_before_the_rename_always_counts(world, isolated_dirs, tmp_path, monkeypatch):
+    """Even with a new, empty radio.toml, and when the caller names another file."""
+    a = world.add(V4_NAME, "ttyACM0")
+    b = world.add(T114_NAME, "ttyACM1")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("DUSTY_PROTECTED_PORTS", b)
+    old = tmp_path / "xdg" / "dusty"
+    old.mkdir(parents=True)
+    (old / "radio.toml").write_text(f'protected_ports = ["{a}"]\n')
+    isolated_dirs.mkdir(parents=True, exist_ok=True)
+    (isolated_dirs / "radio.toml").write_text("")
+    for got in (P.protected_ports(), P.protected_ports(config_path=tmp_path / "none.toml")):
+        assert a in got and b in got
+    (old / "radio.toml").write_text("protected_ports = [")
+    with pytest.raises(P.PortConfigError):      # unreadable: refuse, don't guess
+        P.protected_ports()
+
+
 def test_radio_toml_rejects_unknown_keys(isolated_dirs):
     isolated_dirs.mkdir(parents=True, exist_ok=True)
     (isolated_dirs / "radio.toml").write_text('protected = ["x"]\n')

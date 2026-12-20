@@ -8,7 +8,9 @@ Every location is a parameter, so tests use temp directories.
 Protected ports, which bdusty never flashes, configures or opens:
 - ``BDUSTY_PROTECTED_PORTS``: colon-separated paths;
 - ``protected_ports = ["/dev/serial/by-id/usb-EXAMPLE-if00"]`` in
-  ``~/.config/bdusty/radio.toml`` (``config_dir()/radio.toml``).
+  ``~/.config/bdusty/radio.toml`` (``config_dir()/radio.toml``);
+- both under their names from before 2026-12 (``DUSTY_PROTECTED_PORTS`` and
+  ``~/.config/dusty/radio.toml``), always: a missing list must never open a port.
 
 They are compared by exact path and by resolved device. A by-id link and the
 ``/dev/ttyACM0`` it points to are the same port.
@@ -30,6 +32,7 @@ BY_ID_DIR = Path("/dev/serial/by-id")
 PROC_ROOT = Path("/proc")
 SYS_ROOT = Path("/sys")
 PROTECTED_ENV = "BDUSTY_PROTECTED_PORTS"
+OLD_PROTECTED_ENV = "DUSTY_PROTECTED_PORTS"
 RADIO_CONFIG = "radio.toml"
 
 
@@ -185,10 +188,20 @@ def load_radio_config(path: str | Path | None = None) -> dict:
     return d
 
 
+def old_radio_config_path() -> Path:
+    """Where the list was while the program was called ``dusty``."""
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "dusty" / RADIO_CONFIG
+
+
 def protected_ports(env: dict | None = None, config_path: str | Path | None = None) -> list[str]:
-    env = os.environ if env is None else env
-    out = [x.strip() for x in env.get(PROTECTED_ENV, "").split(":") if x.strip()]
+    """Passing ``env`` (tests) reads only what is passed; otherwise the old names count too."""
+    real = env is None
+    env = os.environ if real else env
+    out = [x.strip() for name in (PROTECTED_ENV, OLD_PROTECTED_ENV)
+           for x in env.get(name, "").split(":") if x.strip()]
     out += load_radio_config(config_path).get("protected_ports", [])
+    if real:
+        out += load_radio_config(old_radio_config_path()).get("protected_ports", [])
     return out
 
 
