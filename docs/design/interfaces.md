@@ -1,4 +1,4 @@
-# dusty interfaces (frozen by T1, 2026-12-07)
+# bdusty interfaces (frozen by T1, 2026-12-07)
 
 This is the contract every task builds against. It covers the package layout, the CLI
 and plugin mechanism, configuration and secrets, topics, payloads, the bus, the radio
@@ -29,19 +29,19 @@ Contents: [1 Layout and ownership](#1-layout-and-ownership) ·
 ```
 pyproject.toml uv.lock Makefile LICENSE      T1   (hatchling, src layout, Python >= 3.11, MIT)
 contracts/                                    T1   wire contracts, shipped in the wheel
-src/dusty/__init__.py                         T1   __version__, contracts_dir()
-src/dusty/cli.py, plugins.py                  T1   argparse entry point, plugin loader
-src/dusty/commands/__init__.py                T1   stub(), group()
-src/dusty/commands/{station,hub,watch}.py   T2
-src/dusty/commands/sim.py                     T4
-src/dusty/commands/{setup,doctor,boards,radio}.py  T5
-src/dusty/commands/{guide,add}.py             T6
-src/dusty/wire.py topics.py airtime.py bus.py config.py   T1 (frozen)
-src/dusty/radio/base.py, radio/fake.py        T1 (frozen); the rest of radio/ is T2
-src/dusty/station/                            T2
-src/dusty/sim/                                T4
-src/dusty/catalog/, radiosetup/               T5
-src/dusty/testing/                            T1   test helpers importable by other repos
+src/bdusty/__init__.py                         T1   __version__, contracts_dir()
+src/bdusty/cli.py, plugins.py                  T1   argparse entry point, plugin loader
+src/bdusty/commands/__init__.py                T1   stub(), group()
+src/bdusty/commands/{station,hub,watch}.py   T2
+src/bdusty/commands/sim.py                     T4
+src/bdusty/commands/{setup,doctor,boards,radio}.py  T5
+src/bdusty/commands/{guide,add}.py             T6
+src/bdusty/wire.py topics.py airtime.py bus.py config.py   T1 (frozen)
+src/bdusty/radio/base.py, radio/fake.py        T1 (frozen); the rest of radio/ is T2
+src/bdusty/station/                            T2
+src/bdusty/sim/                                T4
+src/bdusty/catalog/, radiosetup/               T5
+src/bdusty/testing/                            T1   test helpers importable by other repos
 examples/                                     T1   station.example.toml, demo.fake.json, secrets.env.example
 tests/conftest.py, tests/helpers/             T1
 tests/unit/, tests/integration/, tests/test_privacy.py   T1
@@ -53,9 +53,9 @@ mk/<task>.mk                                  each task's own make targets
 docs/design/interfaces.md                     T1 (this file)
 ```
 
-The hub **server** is not in this repo. It lives in the private `dusty-hub` repo and
-adds `dusty hubd` through the plugin mechanism (section 3). Everything a client needs
-(wire, topics, bus, contracts, station-side `dusty hub`) is public and MIT licensed.
+The hub **server** is not in this repo. It lives in the private `bdusty-hub` repo and
+adds `bdusty hubd` through the plugin mechanism (section 3). Everything a client needs
+(wire, topics, bus, contracts, station-side `bdusty hub`) is public and MIT licensed.
 
 Rules: only T1 changes `pyproject.toml`, `uv.lock`, `cli.py`, `tests/conftest.py`,
 `tests/helpers/` and `Makefile`. Never run `uv sync`, `uv add` or `uv lock` here; ask T1
@@ -74,17 +74,17 @@ make test | test-unit | test-integration | privacy
   works anywhere. Do not add `__init__.py` to test directories.
 - **Markers** (registered in `pyproject.toml`):
   - `integration`: needs podman and the local `docker.io/library/eclipse-mosquitto:2`
-    image. It is auto-skipped when either is missing. With `DUSTY_REQUIRE_INTEGRATION=1`
+    image. It is auto-skipped when either is missing. With `BDUSTY_REQUIRE_INTEGRATION=1`
     (CI), a missing one is an error instead.
-  - `hil`: needs a radio; auto-skipped unless `DUSTY_HIL_PORT` is set.
+  - `hil`: needs a radio; auto-skipped unless `BDUSTY_HIL_PORT` is set.
   - `slow`: takes more than a few seconds.
 - **Isolation.** `pytest_configure` (in `tests/conftest.py`) runs before any fixture of
-  any scope and before import-time code. It points `DUSTY_CONFIG_DIR`,
-  `DUSTY_STATE_DIR` and `DUSTY_CACHE_DIR` at a throwaway session directory, sets
-  `DUSTY_NO_PLUGINS=1`, and removes `DUSTY_HUB_SECRET` / `DUSTY_VIEWER_PASSWORD`.
+  any scope and before import-time code. It points `BDUSTY_CONFIG_DIR`,
+  `BDUSTY_STATE_DIR` and `BDUSTY_CACHE_DIR` at a throwaway session directory, sets
+  `BDUSTY_NO_PLUGINS=1`, and removes `BDUSTY_HUB_SECRET` / `BDUSTY_VIEWER_PASSWORD`.
   Then **`isolated_dirs`** (autouse, function scope) gives each test its own three
   directories under `tmp_path` and returns the config dir. No test, fixture or module
-  can touch the real `~/.config/dusty`.
+  can touch the real `~/.config/bdusty`.
 - **`mosquitto`** (module-scoped factory, `tests/helpers/broker.py`): each call starts a
   fresh broker, and all of them are removed after the module. Keyword arguments are
   those of `start_broker` below.
@@ -93,16 +93,16 @@ make test | test-unit | test-integration | privacy
   @pytest.mark.integration
   def test_x(mosquitto):
       b = mosquitto(users={"alpha": "pw-a", "viewer": "pw-v"},
-                    acl=dusty.contracts_dir() / "relay" / "acl")
+                    acl=bdusty.contracts_dir() / "relay" / "acl")
       bus = MqttBus(b.host, b.tcp_port, client_id="alpha", username="alpha", password="pw-a")
       ws = MqttBus(b.host, b.ws_port, client_id="v", username="viewer", password="pw-v",
                    transport="websockets")
   ```
 
-### `dusty.testing` (importable from an installed `dusty`, no pytest import)
+### `bdusty.testing` (importable from an installed `bdusty`, no pytest import)
 
 ```python
-from dusty.testing import start_broker, running_broker, Broker, BrokerUnavailable, why_unavailable
+from bdusty.testing import start_broker, running_broker, Broker, BrokerUnavailable, why_unavailable
 
 start_broker(workdir: Path, *, users: Mapping[str, str] | None = None,
              acl: str | Path | None = None, conf: str | Path | None = None,
@@ -123,30 +123,30 @@ why_unavailable() -> str | None        # "podman not found" / "image ... not pre
   In mosquitto 2.1, per-listener options must come after their `listener` line.
 - `passwd`: a ready-made passwd file instead of `users`.
 - `Broker` fields: `host` (always `127.0.0.1`), `tcp_port`, `ws_port` (None without
-  WebSocket), `name` (`dusty-test-<hex>`), `config_dir`, `users`. Methods: `logs()`,
+  WebSocket), `name` (`bdusty-test-<hex>`), `config_dir`, `users`. Methods: `logs()`,
   `restart()` (same ports, clients see a drop), `pause()`/`unpause()`, `stop()`.
 - Ports come from 18000-18999 on 127.0.0.1. It never pulls the image (CI pulls first).
-- `DUSTY_CONTAINER_ENGINE` selects another engine binary (default `podman`).
+- `BDUSTY_CONTAINER_ENGINE` selects another engine binary (default `podman`).
 
 ## 3. CLI and plugins
 
-`dusty = "dusty.cli:main"`. `main(argv=None) -> int`. The global options are `--version`
-(prints `dusty 0.1.0`) and `-v/--verbose` (DEBUG logging). With no command it prints
+`bdusty = "bdusty.cli:main"`. `main(argv=None) -> int`. The global options are `--version`
+(prints `bdusty 0.1.0`) and `-v/--verbose` (DEBUG logging). With no command it prints
 help and exits 0.
 
 Built-in commands, in `--help` order (`cli.COMMANDS`):
 `setup, doctor, boards, guide, radio, station, hub, watch, sim, add`. Each one is
-`dusty.commands.<name>`, which exposes:
+`bdusty.commands.<name>`, which exposes:
 
 ```python
 def register(subparsers) -> None:
-    p = subparsers.add_parser("name", help="one line shown in `dusty --help`")
+    p = subparsers.add_parser("name", help="one line shown in `bdusty --help`")
     p.add_argument(...)
     p.set_defaults(func=run)            # run(args: argparse.Namespace) -> int | None
 
 # commands with sub-commands:
-from dusty.commands import group
-sub = group(subparsers, "radio", "help line")   # `dusty radio` alone prints its help
+from bdusty.commands import group
+sub = group(subparsers, "radio", "help line")   # `bdusty radio` alone prints its help
 q = sub.add_parser("flash", help=...); q.set_defaults(func=run_flash)
 ```
 
@@ -154,39 +154,39 @@ q = sub.add_parser("flash", help=...); q.set_defaults(func=run_flash)
   import `meshcore`, `paho` or other heavy modules: import them inside `run` (a test
   enforces this). `run` returns the exit code (None means 0). Async work calls
   `asyncio.run` inside `run`.
-- Stubs use `dusty.commands.stub("radio flash")`. It prints
-  `dusty radio flash: not implemented yet` to stderr and returns 2.
+- Stubs use `bdusty.commands.stub("radio flash")`. It prints
+  `bdusty radio flash: not implemented yet` to stderr and returns 2.
   `tests/unit/test_cli.py` skips a stub test once the command is implemented.
-- The arguments in the stubs follow PLAN §2.2, plus `dusty sim say NETWORK TEXT` from
+- The arguments in the stubs follow PLAN §2.2, plus `bdusty sim say NETWORK TEXT` from
   Phase 1b. Owners may change their own command's arguments; keep PLAN §2.2's
   spelling for anything the guide documents.
 
-**Plugins**: entry-point group `dusty.plugins`. The value is a module with
+**Plugins**: entry-point group `bdusty.plugins`. The value is a module with
 `register(subparsers)`, or that callable itself:
 
 ```toml
-[project.entry-points."dusty.plugins"]
-cam = "dusty_cam.plugin"          # adds `dusty cam ...`
-hubd = "dusty_hub.plugin"        # the private hub server: `dusty hubd ...`
+[project.entry-points."bdusty.plugins"]
+cam = "bdusty_cam.plugin"          # adds `bdusty cam ...`
+hubd = "bdusty_hub.plugin"        # the private hub server: `bdusty hubd ...`
 ```
 
 A plugin that raises while loading prints one line,
-`dusty: plugin 'x' (...) failed to load: <error>`, and every other command keeps
-working. `DUSTY_NO_PLUGINS=1` skips plugins. `dusty.plugins.load_plugins(subparsers,
+`bdusty: plugin 'x' (...) failed to load: <error>`, and every other command keeps
+working. `BDUSTY_NO_PLUGINS=1` skips plugins. `bdusty.plugins.load_plugins(subparsers,
 eps=None, warn=print_to_stderr) -> list[PluginStatus(name, value, ok, error)]`.
 
 ## 4. Paths, config, secrets, join token
 
-`dusty.config`. Every path honours an override variable, so tests and other tools
+`bdusty.config`. Every path honours an override variable, so tests and other tools
 never touch real user directories.
 
 | Function | Default | Override |
 |---|---|---|
-| `config_dir()` | `$XDG_CONFIG_HOME/dusty` or `~/.config/dusty` | `DUSTY_CONFIG_DIR` |
+| `config_dir()` | `$XDG_CONFIG_HOME/bdusty` or `~/.config/bdusty` | `BDUSTY_CONFIG_DIR` |
 | `station_config_path()` | `config_dir()/station.toml` | |
 | `secrets_path()` | `config_dir()/secrets.env` | |
-| `state_dir()` | `$XDG_STATE_HOME/dusty` or `~/.local/state/dusty` | `DUSTY_STATE_DIR` |
-| `cache_dir()` | `$XDG_CACHE_HOME/dusty` or `~/.cache/dusty` (firmware goes in `cache_dir()/firmware`) | `DUSTY_CACHE_DIR` |
+| `state_dir()` | `$XDG_STATE_HOME/bdusty` or `~/.local/state/bdusty` | `BDUSTY_STATE_DIR` |
+| `cache_dir()` | `$XDG_CACHE_HOME/bdusty` or `~/.cache/bdusty` (firmware goes in `cache_dir()/firmware`) | `BDUSTY_CACHE_DIR` |
 
 ### station.toml
 
@@ -254,27 +254,27 @@ or updates the file with mode 0600. `delete_secret(name) -> bool`,
 
 | Name | Holds |
 |---|---|
-| `DUSTY_HUB_SECRET` (`SECRET_HUB`) | the station's broker password; username = network name |
-| `DUSTY_VIEWER_PASSWORD` (`SECRET_VIEWER`) | the read-only `viewer` login (`VIEWER_USERNAME`) for `dusty watch` |
+| `BDUSTY_HUB_SECRET` (`SECRET_HUB`) | the station's broker password; username = network name |
+| `BDUSTY_VIEWER_PASSWORD` (`SECRET_VIEWER`) | the read-only `viewer` login (`VIEWER_USERNAME`) for `bdusty watch` |
 | `[[sensor]] password_env` value | a sensor node's login |
 
 ### Join token
 
-`dusty1:<host>[:<port>]:<network>:<secret>`. `parse_join_token(s) -> JoinToken(host,
+`bdusty1:<host>[:<port>]:<network>:<secret>`. `parse_join_token(s) -> JoinToken(host,
 network, secret, port: int | None)`, and `str(token)` gives the string back.
 - `host`: `[A-Za-z0-9.-]`, no scheme, no IPv6.
 - `secret`: `[A-Za-z0-9_-]{16,128}`. Hub operators use `secrets.token_urlsafe(32)`.
 - No port means the hosted hub: 443, WebSocket, TLS, path `/mqtt`. With a port, the
-  same defaults apply unless `dusty hub join --transport tcp --no-tls` overrides them
+  same defaults apply unless `bdusty hub join --transport tcp --no-tls` overrides them
   (local stacks).
 - Errors never echo the secret.
 
-`dusty hub join` (T2) writes `[hub] host/port` to station.toml with `to_toml` and
+`bdusty hub join` (T2) writes `[hub] host/port` to station.toml with `to_toml` and
 the secret with `write_secret(SECRET_HUB, ...)`.
 
 ## 5. Topics
 
-`dusty.topics`. Root `dusty/v1`. Names match `NAME_RE = ^[a-z0-9_-]{1,32}$`.
+`bdusty.topics`. Root `bdusty/v1`. Names match `NAME_RE = ^[a-z0-9_-]{1,32}$`.
 `RESERVED_NETWORK_NAMES = {"relay", "viewer", "recorder", "hub"}` (broker logins and the
 server itself).
 
@@ -282,27 +282,27 @@ server itself).
 check_network_name(name) -> name     # TopicError if bad or reserved
 check_bridge_name(name) -> name      # bad -> TopicError (reserved words are fine for bridges)
 slug(text) -> str                    # '#Garden Pi/2' -> 'garden-pi-2'; max 48; 'unnamed' if empty
-status(net)                -> "dusty/v1/status/<net>"
-up_bridge(net, bridge)     -> "dusty/v1/up/<net>/bridge/<bridge>"
-up_chan(net, channel_name) -> "dusty/v1/up/<net>/chan/<slug>"
-up_sensor(net, node_name)  -> "dusty/v1/up/<net>/sensor/<slug>"
-down_bridge(net, bridge)   -> "dusty/v1/down/<net>/bridge/<bridge>"
-notice(net)                -> "dusty/v1/notice/<net>"
-station_subscriptions(net) -> ["dusty/v1/down/<net>/bridge/+", "dusty/v1/notice/<net>"]
+status(net)                -> "bdusty/v1/status/<net>"
+up_bridge(net, bridge)     -> "bdusty/v1/up/<net>/bridge/<bridge>"
+up_chan(net, channel_name) -> "bdusty/v1/up/<net>/chan/<slug>"
+up_sensor(net, node_name)  -> "bdusty/v1/up/<net>/sensor/<slug>"
+down_bridge(net, bridge)   -> "bdusty/v1/down/<net>/bridge/<bridge>"
+notice(net)                -> "bdusty/v1/notice/<net>"
+station_subscriptions(net) -> ["bdusty/v1/down/<net>/bridge/+", "bdusty/v1/notice/<net>"]
 station_may_publish(net, topic) -> bool      # mirrors the ACL
 parse(topic) -> Topic(kind, network, name)   # TopicError outside the layout or for reserved nets
 #   kind in STATUS, UP_BRIDGE, UP_CHAN, UP_SENSOR, DOWN_BRIDGE, NOTICE ("status", "up_bridge", ...)
 matches(pattern, topic) -> bool      # MQTT 3.1.1: '+' one level, '#' incl. parent, '$' topics excluded
 is_valid_filter(pattern), is_valid_topic(topic)
-ALL = "dusty/v1/#", ALL_STATUS = "dusty/v1/status/+", ALL_UP = "dusty/v1/up/#",
-ALL_UP_BRIDGE = "dusty/v1/up/+/bridge/+"
+ALL = "bdusty/v1/#", ALL_STATUS = "bdusty/v1/status/+", ALL_UP = "bdusty/v1/up/#",
+ALL_UP_BRIDGE = "bdusty/v1/up/+/bridge/+"
 ```
 
-Example: `parse("dusty/v1/down/bravo/bridge/friends") == Topic("down_bridge", "bravo", "friends")`.
+Example: `parse("bdusty/v1/down/bravo/bridge/friends") == Topic("down_bridge", "bravo", "friends")`.
 
 ## 6. Payloads and on-air text
 
-`dusty.wire`. Every payload is a UTF-8 JSON object of at most 1024 bytes
+`bdusty.wire`. Every payload is a UTF-8 JSON object of at most 1024 bytes
 (`MAX_PAYLOAD_BYTES`) with `"v": 1`. Receivers ignore unknown keys. Every error is
 `WireError` (a `ValueError`; `EnvelopeError` is the same class).
 
@@ -399,7 +399,7 @@ Status is JSON, not the bare string `online`/`offline` that PLAN §3.2 sketched,
 
 ## 7. Airtime
 
-`dusty.airtime`. The formula is from the Semtech SX1276 datasheet §4.1.1.7 and AN1200.13.
+`bdusty.airtime`. The formula is from the Semtech SX1276 datasheet §4.1.1.7 and AN1200.13.
 
 ```python
 time_on_air(payload_len, *, sf, bw_khz, cr, preamble, explicit_header=True, crc=True,
@@ -421,7 +421,7 @@ meshcore_preamble(sf) -> int      # 32 at SF5-8, 16 at SF9-12 (MeshCore 1.19.0, 
 
 ## 8. Bus
 
-`dusty.bus`. Station, viewer, simulator and the private hub talk to the broker only
+`bdusty.bus`. Station, viewer, simulator and the private hub talk to the broker only
 through this.
 
 ```python
@@ -513,7 +513,7 @@ Acl.from_text(text) / Acl.load(path); acl.allows(username | None, client_id, top
 
 ## 9. Radio
 
-`dusty.radio.base`. Everything is async on the station's loop.
+`bdusty.radio.base`. Everything is async on the station's loop.
 
 ```python
 @dataclass(frozen=True)
@@ -571,7 +571,7 @@ Helpers: `channel_key(name)` (casefolded, leading `#` stripped),
 `match_channel(name, channels)` (exact match first, then by `channel_key`), and
 `is_public_channel(name)`.
 
-### FakeRadio (`dusty.radio.fake`)
+### FakeRadio (`bdusty.radio.fake`)
 
 ```python
 FakeRadio(script: dict | None = None, *, clock=time.time, sleep=asyncio.sleep, delay=0.0,
@@ -591,7 +591,7 @@ The script format is in the module docstring and `examples/demo.fake.json`:
 
 ## 10. Contracts directory
 
-`dusty.contracts_dir() -> Path` finds `contracts/` in a checkout or `dusty/_contracts`
+`bdusty.contracts_dir() -> Path` finds `contracts/` in a checkout or `bdusty/_contracts`
 in a wheel. Read files through it (for example `contracts_dir() / "mesh" / "lines.toml"`),
 never by a path relative to the repo.
 
@@ -602,7 +602,7 @@ never by a path relative to the repo.
 | `relay/acl` | reference broker ACL (the private hub deploys it; the simulator enforces it) |
 | `mesh/lines.toml` | camera line grammar (canonical). The station keeps lines that match `uplink.*.pattern` off the bridge |
 | `vectors/relay_{ids,marker,truncate,on_air,parse_channel_text,envelopes,topics}.json` | golden vectors |
-| `vectors/generate.py` | regenerates them from the formulas without importing `dusty`. `--check` is a test |
+| `vectors/generate.py` | regenerates them from the formulas without importing `bdusty`. `--check` is a test |
 | `VERSION` | bump on any change |
 
 Each vector file is `{"description", "cases": [...]}`, except `relay_envelopes.json`
@@ -649,7 +649,7 @@ publish `Status("offline", now)` retained.
 
 ## 12. Hub server (private)
 
-The hub daemon is in the private `dusty-hub` repo and plugs in as `dusty hubd`.
+The hub daemon is in the private `bdusty-hub` repo and plugs in as `bdusty hubd`.
 The public contract below is everything a compatible hub must do. Station and
 simulator code may assume it.
 
@@ -659,8 +659,8 @@ simulator code may assume it.
    `contracts/relay/acl`, or one that grants exactly the same rights; the parity test
    shows what those rights are. Broker limits: `message_size_limit 1024` and 50
    connections.
-2. **Subscribe.** The hub subscribes to `dusty/v1/up/+/bridge/+` (and
-   `dusty/v1/status/+` for its status page). It ignores `chan` and `sensor` topics and
+2. **Subscribe.** The hub subscribes to `bdusty/v1/up/+/bridge/+` (and
+   `bdusty/v1/status/+` for its status page). It ignores `chan` and `sensor` topics and
    never reads message text for anything but forwarding.
 3. **Validate.** It applies `topics.parse(topic)` and then `wire.from_json(payload)`.
    It drops invalid payloads and anything where `env.origin != topic.network` or
@@ -672,7 +672,7 @@ simulator code may assume it.
    bridge's member list is per-bridge opt-in on the hub side; the station opts in
    with `[[bridge]]`.
 5. **Forward.** It publishes the envelope **unchanged** (same bytes are fine) to
-   `dusty/v1/down/<member>/bridge/<bridge>` for every member except the origin, with
+   `bdusty/v1/down/<member>/bridge/<bridge>` for every member except the origin, with
    qos 1 and no retain. It never forwards a message it published itself (single hop).
 6. **Dedup.** It drops an `id` it has seen in the last 10 minutes.
 7. **Overlap.** If two networks send up the same `ckey` within 10 minutes, it forwards
@@ -697,10 +697,10 @@ other member of the bridge. If two stations share radio range, each drops a down
 it has already heard on air and the hub sends both an `overlap` notice; an
 occasional double transmission is accepted.
 
-The public simulator does not need the private daemon. For `dusty sim demo`, T4 may
+The public simulator does not need the private daemon. For `bdusty sim demo`, T4 may
 use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
 `relay` login. The private hub is tested against the same contract with
-`dusty.testing.start_broker(acl=contracts_dir() / "relay" / "acl", ...)`.
+`bdusty.testing.start_broker(acl=contracts_dir() / "relay" / "acl", ...)`.
 
 ## 13. Simulator notes
 
@@ -713,18 +713,18 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
   transmission, the same function the station uses.
 - For case 9 (broker restart) use `broker.restart()`. For case 10 (station offline)
   use `broker.drop(bus)` and later `broker.reconnect(bus)`. For the real broker, use
-  `Broker.restart()` in `dusty.testing`.
+  `Broker.restart()` in `bdusty.testing`.
 
 ## 14. Verified facts
 
 | Fact | How it was checked |
 |---|---|
 | The stock `eclipse-mosquitto:2` image is mosquitto 2.1.2 and **serves MQTT over WebSocket** (`listener 9001` + `protocol websockets`): a paho `transport="websockets"` client connects, publishes and receives through it. PLAN §3.1's [A] is confirmed; no TLS-on-8883 fallback is needed. | `tests/integration/test_broker_fixture.py::test_round_trip[websockets]` |
-| With PLAN §3.2's ACL as written, the `viewer` login **can** write `dusty/v1/up/viewer/#` and `dusty/v1/status/viewer`, because `pattern` lines apply to every login. That breaks PLAN §5.3 case 13. `topic deny` lines in the viewer's section fix it (deny wins), and they are in `contracts/relay/acl`. | `test_broker_parity.py` |
+| With PLAN §3.2's ACL as written, the `viewer` login **can** write `bdusty/v1/up/viewer/#` and `bdusty/v1/status/viewer`, because `pattern` lines apply to every login. That breaks PLAN §5.3 case 13. `topic deny` lines in the viewer's section fix it (deny wins), and they are in `contracts/relay/acl`. | `test_broker_parity.py` |
 | mosquitto 2.1 opens an extra implicit 1883 listener if `max_connections` comes before the first `listener`, and fails with "Address in use". It also warns that `message_size_limit` should become `max_packet_size`, and it only warns about world-readable passwd/acl files. | broker logs while building the fixture |
 | A payload over `message_size_limit 1024` is dropped by the broker. | `test_payload_size_limit` |
 | meshcore 2.3.8: `CHANNEL_MSG_RECV` payload has `channel_idx`, `path_len` (255 = direct), `txt_type`, `sender_timestamp`, `text`, and `SNR` on v3 frames; `SELF_INFO` has `name`, `tx_power`, `radio_freq` (MHz), `radio_bw` (kHz), `radio_sf`, `radio_cr`; `DEVICE_INFO` (fw protocol >= 3) has `max_channels`, `ver`, `fw_build`, `model`, which answers PLAN §3.9's slot-count [U] at library level; `STATS_PACKETS` has `sent`, `flood_tx`, `direct_tx`; `send_chan_msg(chan, msg, timestamp=None)` answers OK/ERROR. | read from the library's `reader.py` and `commands/` |
-| MeshCore group text: the firmware keeps `"Name: " + text` to `MAX_TEXT_LEN` = 160 bytes and cuts silently (§16); the 184-byte payload has room for more, so 160 is the limit that binds. | MeshCore source at `companion-v1.19.0`; dusty-cam's `meshcore.py` checked against it 2026-12-08 |
+| MeshCore group text: the firmware keeps `"Name: " + text` to `MAX_TEXT_LEN` = 160 bytes and cuts silently (§16); the 184-byte payload has room for more, so 160 is the limit that binds. | MeshCore source at `companion-v1.19.0`; bdusty-cam's `meshcore.py` checked against it 2026-12-08 |
 | Airtime formula and published values. | `tests/unit/test_airtime.py` |
 
 ## 15. Privacy tooling
@@ -744,7 +744,7 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
   - e-mail addresses (example domains, GitHub per-user no-reply addresses, GitHub's
     own web-UI/merge committer address, and `git@github.com` are allowed);
   - latitude/longitude pairs or keyed values.
-- **Denylist:** `$DUSTY_DENYLIST`, else `~/.config/dusty/denylist.txt`.
+- **Denylist:** `$BDUSTY_DENYLIST`, else `~/.config/bdusty/denylist.txt`.
   - Plain lines are case-insensitive substrings.
   - `re:` lines are regexes, case-sensitive unless they start with `(?i)`.
   - `#` lines are comments.
@@ -761,16 +761,16 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
 
 1. **Verified on hardware, 2026-12-07** (a Heltec V3 on companion 1.19.0, the local
    hub stack and a MeshCore 1.17 V4 on the same mesh; the session is recorded in
-   `dusty-hub/docs/local-test.md`):
+   `bdusty-hub/docs/local-test.md`):
    - **Own sends are not echoed.** The companion firmware does not deliver its own
      channel sends back to the app, even when a repeater in direct range re-floods
      them: with a repeater answering node-discover (SNR about 12.5), one send on
-     `dusty` raised `flood_tx` and `flood_rx` by 1 each within 10 s, and 0 channel
+     `bdusty` raised `flood_tx` and `flood_rx` by 1 each within 10 s, and 0 channel
      messages came back; after 3 transmissions the station counted no `own_tx` drop.
      The station's `own_tx` memory stays as a defensive guard.
    - **Opening the port through the meshcore library does not reboot a CP2102 board**
      (packet counters survived two opens). The repeater console, which opened it with
-     DTR/RTS low, did reboot it; dusty waits for the boot log there.
+     DTR/RTS low, did reboot it; bdusty waits for the boot log there.
    - **A repeater in direct range answers a node-discover request**
      (`send_node_discover_req(0xFF)` from a companion; node type 2).
    - **A 130-byte line is accepted.** A 122-byte text cut to a 130-byte on-air line
@@ -788,7 +788,7 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
      ([RadioLibWrappers.h#L60](https://github.com/meshcore-dev/MeshCore/blob/companion-v1.19.0/src/helpers/radiolib/RadioLibWrappers.h#L60),
      [RadioLibWrappers.cpp#L30](https://github.com/meshcore-dev/MeshCore/blob/companion-v1.19.0/src/helpers/radiolib/RadioLibWrappers.cpp#L30),
      [CustomSX1262Wrapper.h#L20-L21](https://github.com/meshcore-dev/MeshCore/blob/companion-v1.19.0/src/helpers/radiolib/CustomSX1262Wrapper.h#L20-L21)).
-     The US preset is SF7, so the radio uses 32. dusty counts airtime with
+     The US preset is SF7, so the radio uses 32. bdusty counts airtime with
      `airtime.meshcore_preamble(sf)`, which matches; the earlier fixed 16 counted
      6-12 % too little at SF7 (fixed 2026-12-07).
    - **Text limit.** `MAX_TEXT_LEN` is 160 bytes (10 x `CIPHER_BLOCK_SIZE` 16) for
@@ -820,4 +820,4 @@ use a demo forwarder that does steps 3-6 as an `InMemoryBroker` client with the
 3. `Notice` rate limiting (one per minute per kind) is a hub-side choice that
    section 12 states. It is not in PLAN.
 4. The join token carries no transport or TLS flag. A port-bearing token for a local
-   stack needs `dusty hub join --transport tcp --no-tls`.
+   stack needs `bdusty hub join --transport tcp --no-tls`.

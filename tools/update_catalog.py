@@ -7,7 +7,7 @@
     .venv/bin/python tools/update_catalog.py --check               # offline: lock vs boards.toml
 
 For every board and role it finds the release asset on GitHub, downloads it once into
-the dusty firmware cache (``$DUSTY_CACHE_DIR/firmware`` or ``~/.cache/dusty/firmware``),
+the bdusty firmware cache (``$BDUSTY_CACHE_DIR/firmware`` or ``~/.cache/bdusty/firmware``),
 and checks that:
 - the computed sha256 equals GitHub's ``digest``;
 - the size matches;
@@ -35,14 +35,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from dusty.catalog import (  # noqa: E402
+from bdusty.catalog import (  # noqa: E402
     KINDS_BY_METHOD, CatalogError, load_catalog, load_lock,
 )
-from dusty.config import cache_dir  # noqa: E402
+from bdusty.config import cache_dir  # noqa: E402
 
 REPO = "meshcore-dev/MeshCore"
 API = f"https://api.github.com/repos/{REPO}"
-USER_AGENT = "dusty-update-catalog"
+USER_AGENT = "bdusty-update-catalog"
 DEFAULT_VERSION = "1.19.0"
 DEFAULT_FALLBACK = "1.17.1"
 FALLBACK_ROLES = ("companion-usb", "companion-ble")

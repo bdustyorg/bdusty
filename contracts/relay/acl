@@ -1,4 +1,4 @@
-# Reference ACL for a dusty hub's broker (mosquitto acl_file format).
+# Reference ACL for a bdusty hub's broker (mosquitto acl_file format).
 #
 # Logins: one per network (username = network name), plus `relay` (the hub
 # daemon), `viewer` (the hub operator's read-only login; it sees every network)
@@ -11,20 +11,20 @@
 # grant.
 
 user relay
-topic readwrite dusty/v1/#
+topic readwrite bdusty/v1/#
 
 user viewer
-topic read dusty/v1/up/#
-topic read dusty/v1/status/#
-topic deny dusty/v1/up/viewer/#
-topic deny dusty/v1/status/viewer
+topic read bdusty/v1/up/#
+topic read bdusty/v1/status/#
+topic deny bdusty/v1/up/viewer/#
+topic deny bdusty/v1/status/viewer
 
 user recorder
-topic read dusty/v1/up/#
-topic deny dusty/v1/up/recorder/#
-topic deny dusty/v1/status/recorder
+topic read bdusty/v1/up/#
+topic deny bdusty/v1/up/recorder/#
+topic deny bdusty/v1/status/recorder
 
-pattern write dusty/v1/up/%u/#
-pattern write dusty/v1/status/%u
-pattern read dusty/v1/down/%u/#
-pattern read dusty/v1/notice/%u
+pattern write bdusty/v1/up/%u/#
+pattern write bdusty/v1/status/%u
+pattern read bdusty/v1/down/%u/#
+pattern read bdusty/v1/notice/%u

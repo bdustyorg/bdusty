@@ -27,21 +27,21 @@ Any catalog board with the `repeater` role works. An nRF52 board (the
 power, which matters on a battery.
 
 ```sh
-dusty radio flash --board rak4631 --role repeater --port /dev/serial/by-id/usb-EXAMPLE-if00
+bdusty radio flash --board rak4631 --role repeater --port /dev/serial/by-id/usb-EXAMPLE-if00
 ```
 
-dusty prints the plan first; add `--yes` to really flash.
+bdusty prints the plan first; add `--yes` to really flash.
 
 ## Configure it
 
 ```sh
-dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Repeater1 --preset us --set-admin-password
+bdusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Repeater1 --preset us --set-admin-password
 ```
 
-dusty sees that the radio runs repeater firmware and talks to its text console. It
+bdusty sees that the radio runs repeater firmware and talks to its text console. It
 sets the repeater's name, its radio settings (they must match the rest of your mesh)
 and its clock, then restarts it so the radio settings take effect (`--no-reboot`
-skips that). A repeater doesn't need the `dusty` channel or its key: it passes on
+skips that). A repeater doesn't need the `bdusty` channel or its key: it passes on
 every packet without reading it.
 
 ### Change the admin password
@@ -89,7 +89,7 @@ admin password, so you can check it after it's mounted somewhere awkward.
    hours). The repeater appears in the MeshCore app's list of contacts on your
    handheld.
 2. Take a handheld somewhere it couldn't reach the base station before, and send a
-   message on the `dusty` channel. If `dusty station status` shows it heard, the
+   message on the `bdusty` channel. If `bdusty station status` shows it heard, the
    repeater carried it.
 
 ## Power

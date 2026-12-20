@@ -1,14 +1,14 @@
 # Board catalog and firmware lock
 
-Two files drive `dusty boards`, `dusty radio flash`, `dusty doctor`'s board guesses,
-`dusty setup` and the guide's board pages:
+Two files drive `bdusty boards`, `bdusty radio flash`, `bdusty doctor`'s board guesses,
+`bdusty setup` and the guide's board pages:
 
 | File | Edited by | Holds |
 |---|---|---|
 | `boards.toml` | hand | boards, the roles each can play, flash parameters, USB hints, gotchas |
 | `meshcore.lock.toml` | `tools/update_catalog.py` only | per board, role and MeshCore version: the release asset, URL, size and sha256 |
 
-Both ship in the wheel (`dusty.catalog_dir()`). Read them through `dusty.catalog`
+Both ship in the wheel (`bdusty.catalog_dir()`). Read them through `bdusty.catalog`
 (`load_catalog()`, `load_lock()`), not by path.
 
 ## `boards.toml` (schema 1)
@@ -31,7 +31,7 @@ Top level:
 | `description` | one or two sentences on what the role is for |
 | `release` | MeshCore release tag prefix: the tag is `<release>-v<version>` (`companion`, `repeater`) |
 | `asset` | middle of the firmware file name: `<variant>_<asset>-v<version>-<build>[-merged].<ext>` |
-| `config` | how `dusty radio config` talks to it: `companion` (meshcore library) or `console` (repeater text console) |
+| `config` | how `bdusty radio config` talks to it: `companion` (meshcore library) or `console` (repeater text console) |
 
 `[[board]]`:
 
@@ -45,7 +45,7 @@ Top level:
 | `url` | str | vendor product page |
 | `variant` | str | MeshCore build variant: the start of every firmware file name for this board |
 | `roles` | inline table | role -> flash method. Methods: `esptool` (ESP32: merged image over USB serial) and `nrfutil` (nRF52: DFU zip over USB serial; the `.uf2` drag-and-drop file is also locked) |
-| `tested` | bool | `true` only after a person ran flash + config + station on real hardware with dusty |
+| `tested` | bool | `true` only after a person ran flash + config + station on real hardware with bdusty |
 | `notes` | str | test status and provenance, one line |
 | `summary` | str | trade-offs for someone choosing what to buy |
 | `gotchas` | list of str | board-specific traps, most important first; markdown inline code allowed |
@@ -61,20 +61,20 @@ Top level:
 USB hints are only hints. Many boards share a name: every native-USB ESP32-S3 is
 "Espressif USB JTAG/serial debug unit", and a WisMesh Tag reports itself as a RAK4631.
 A board fresh from the factory, or in its bootloader, may show a different name.
-`dusty radio flash` refuses a port that matches none of the chosen board's hints unless
+`bdusty radio flash` refuses a port that matches none of the chosen board's hints unless
 you pass `--force`.
 
 Guide pages (T6): one page per board id, generated or written from `name`, `vendor`,
 `mcu`, `radio`, `url`, `roles` (with `[roles.*].title`), `summary`, `gotchas` plus
 `[common] gotchas`, `tested` and `notes`. Print commands as
-`dusty radio flash --board <id> --role <role> --port /dev/serial/by-id/usb-EXAMPLE-if00`.
+`bdusty radio flash --board <id> --role <role> --port /dev/serial/by-id/usb-EXAMPLE-if00`.
 
 ## `meshcore.lock.toml` (schema 1, generated)
 
 ```toml
 schema = 1
 generated = "2026-12-07"
-default = "1.19.0"      # what `dusty radio flash` uses
+default = "1.19.0"      # what `bdusty radio flash` uses
 fallback = "1.17.1"     # `--version fallback`; companion roles only
 
 [releases."1.19.0"]
@@ -113,7 +113,7 @@ role = "..."
 | `asset` | release asset file name; also the file name in the firmware cache |
 | `url` | GitHub download URL |
 | `size` | bytes |
-| `sha256` | hash of the file; `dusty radio flash` refuses a download that does not match |
+| `sha256` | hash of the file; `bdusty radio flash` refuses a download that does not match |
 
 Rules the tests enforce (`tests/catalog/`):
 - every board and role in `boards.toml` has its files in the default release
@@ -130,8 +130,8 @@ make catalog-check                                       # offline consistency c
 ```
 
 The script reads the GitHub API (set `GITHUB_TOKEN` if you hit the rate limit). It
-downloads every asset into the dusty cache (`~/.cache/dusty/firmware/`, or
-`$DUSTY_CACHE_DIR/firmware`) and checks it three ways:
+downloads every asset into the bdusty cache (`~/.cache/bdusty/firmware/`, or
+`$BDUSTY_CACHE_DIR/firmware`) and checks it three ways:
 - the sha256 it computes must equal the `digest` GitHub reports;
 - the size must match;
 - each ESP32 merged image must carry the ESP image magic at the board's offset and the

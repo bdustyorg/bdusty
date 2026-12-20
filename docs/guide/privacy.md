@@ -1,6 +1,6 @@
 # Privacy
 
-What dusty makes public, what the hub operator can see, and what never leaves your
+What bdusty makes public, what the hub operator can see, and what never leaves your
 mesh. Read this before you join a hub.
 
 ## Public: anyone can see it
@@ -9,17 +9,17 @@ mesh. Read this before you join a hub.
   online, and how many messages it has passed. That is why the name should be a
   pseudonym, not your surname or your town.
 - **Your radios' names, and whatever MeshCore broadcasts.** This is MeshCore, not
-  dusty: every radio regularly announces its name (an *advert*) to everyone in radio
+  bdusty: every radio regularly announces its name (an *advert*) to everyone in radio
   range, and a radio announces its position too if you set one. Don't name radios
   after people or addresses, and leave the position unset if you don't want it known.
 - **Anything on the MeshCore `Public` channel.** Everyone in range with MeshCore can
-  read it. dusty doesn't bridge it unless you turn that on.
+  read it. bdusty doesn't bridge it unless you turn that on.
 
 ## Other meshes on your bridge
 
 People on the other meshes see each bridged message as `[yournetwork] RadioName: text`.
 They see your network name, the sending radio's name, and the text. Anyone in radio
-range of their mesh who has their `dusty` channel key sees it too.
+range of their mesh who has their `bdusty` channel key sees it too.
 
 ## The hub operator
 
@@ -31,10 +31,10 @@ The hub passes plain text, so the person who runs the hub can read:
 - your station's Internet address and when it is online;
 - how many messages your station sent and received, and what it dropped.
 
-The operator has a read-only password (`viewer`, used by `dusty watch`) that shows all of
+The operator has a read-only password (`viewer`, used by `bdusty watch`) that shows all of
 this for every network. It stays with the operator and is not given to members.
 
-dusty has no end-to-end encryption between meshes yet. Bridge only what you're happy
+bdusty has no end-to-end encryption between meshes yet. Bridge only what you're happy
 for the hub operator to read.
 
 ## What stays on your computer and your mesh
@@ -42,22 +42,22 @@ for the hub operator to read.
 - **Direct messages.** Never bridged, never sent to the hub.
 - **Channels you didn't list.** Only channels under `[[bridge]]` or `[[view]]` in
   `station.toml` ever leave your mesh.
-- **Channel keys.** The `dusty` channel's key stays on your radios (and wherever you
-  wrote it down). dusty doesn't store it, and the hub never sees it.
+- **Channel keys.** The `bdusty` channel's key stays on your radios (and wherever you
+  wrote it down). bdusty doesn't store it, and the hub never sees it.
 - **Radio identity keys and admin passwords.** They stay on the radios.
 - **Your hub secret** (from the join token) is stored in
-  `~/.config/dusty/secrets.env`, readable only by you. It is sent only to the hub,
+  `~/.config/bdusty/secrets.env`, readable only by you. It is sent only to the hub,
   as your station's password.
-- **The station's database** in `~/.local/state/dusty/` (what was heard and sent, for
+- **The station's database** in `~/.local/state/bdusty/` (what was heard and sent, for
   duplicate checks and limits) stays on the base station computer.
-- **Your hardware list, ports, serial numbers and locations.** dusty never sends them
+- **Your hardware list, ports, serial numbers and locations.** bdusty never sends them
   anywhere. Keep your notes on the [network sheet](network-sheet.md), outside any
   repository.
 
 ## Things to be careful with
 
 - **`/dev/serial/by-id/` names contain serial numbers** (sometimes a MAC address).
-  `dusty doctor` and error messages can show them. Remove them before you share output.
+  `bdusty doctor` and error messages can show them. Remove them before you share output.
 - **The join token is a password.** Don't share it, and don't put it in a screenshot.
 - **`secrets.env` holds your hub secret.** Never send it to anyone, and keep it out of
   backups that others can read.
@@ -67,6 +67,6 @@ for the hub operator to read.
 
 ## Leaving
 
-`dusty hub leave` deletes the hub settings and the secret from your computer;
+`bdusty hub leave` deletes the hub settings and the secret from your computer;
 after a restart the station runs local only. Ask the hub operator to delete your network on their side
 too; that removes your login and your name from the status page.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the dusty website into site/dist/. Fully static; no external CDNs.
+"""Build the bdusty website into site/dist/. Fully static; no external CDNs.
 
     .venv/bin/python site/build.py [--out DIR] [--guide DIR] [--catalog DIR]
     make site-build
@@ -16,7 +16,7 @@ Output:
     /404.html          not-found page
 
 Needs Python 3.11+ and markdown-it-py. The page list, link mapping and catalog
-reading are shared with `dusty guide` (src/dusty/commands/guide.py), so the
+reading are shared with `bdusty guide` (src/bdusty/commands/guide.py), so the
 terminal and the site show the same pages. Links are root-absolute (/guide/...);
 serve dist/ at the root of a host.
 """
@@ -38,12 +38,12 @@ SITE = Path(__file__).resolve().parent
 REPO = SITE.parent
 sys.path.insert(0, str(REPO / "src"))
 
-from dusty import __version__  # noqa: E402
-from dusty.commands import guide as g  # noqa: E402
+from bdusty import __version__  # noqa: E402
+from bdusty.commands import guide as g  # noqa: E402
 
-INSTALL_URL = "https://raw.githubusercontent.com/bdustyorg/dusty/main/install.sh"
+INSTALL_URL = "https://raw.githubusercontent.com/bdustyorg/bdusty/main/install.sh"
 INSTALL_CMD = f"curl -LsSf {INSTALL_URL} | sh"
-REPO_URL = "https://github.com/bdustyorg/dusty"
+REPO_URL = "https://github.com/bdustyorg/bdusty"
 WEB_FLASHER = "https://flasher.meshcore.io"
 
 
@@ -188,10 +188,10 @@ class Site:
 
     def page(self, url: str, title: str, main: str, *, section: str = "", description: str = "",
              body_class: str = "", head_extra: str = "") -> None:
-        full_title = f"{title} · dusty" if title != "dusty" else "dusty: link LoRa meshes over the Internet"
+        full_title = f"{title} · bdusty" if title != "bdusty" else "bdusty: link LoRa meshes over the Internet"
         doc = self.layout.substitute(
             title=esc(full_title),
-            description=esc(description or "dusty links MeshCore LoRa meshes over the Internet."),
+            description=esc(description or "bdusty links MeshCore LoRa meshes over the Internet."),
             css=self.assets["css"], icon=self.assets["icon"], head_extra=head_extra,
             nav=self.nav(section), main=main, body_class=body_class, version=esc(__version__),
             repo=REPO_URL,
@@ -270,7 +270,7 @@ class Site:
                          f"{esc(next_p.title)}</a>")
         pager.append("</nav>")
         source = f'<p class="source">Source: <a href="{REPO_URL}/blob/main/docs/guide/{p.name}.md">docs/guide/{p.name}.md</a>' \
-                 f' · in a terminal: <code>dusty guide {"" if p.name == "index" else p.name}</code></p>'
+                 f' · in a terminal: <code>bdusty guide {"" if p.name == "index" else p.name}</code></p>'
         self.page(page_url(p.name), p.title,
                   self.doc_main(self.sidebar(guide, boards, p.name), body + source, "\n".join(pager)),
                   section="/guide/", description=_first_sentence(p.markdown()))
@@ -289,10 +289,10 @@ class Site:
             note = (f'<p class="source">Generated from <a href="{REPO_URL}/blob/main/catalog/boards.toml">'
                     "catalog/boards.toml</a>")
             self.built.generated_boards.append(p.board_id)
-        note += f' · in a terminal: <code>dusty guide {p.board_id}</code></p>'
+        note += f' · in a terminal: <code>bdusty guide {p.board_id}</code></p>'
         self.page(page_url(p.name), p.title,
                   self.doc_main(self.sidebar(guide, boards, p.name), body + note),
-                  section="/boards/", description=(info or {}).get("summary") or f"{p.title} with dusty.")
+                  section="/boards/", description=(info or {}).get("summary") or f"{p.title} with bdusty.")
         self.built.boards.append(p.board_id)
 
     def picker(self, r: Renderer, idx: g.Page | None, guide, boards, boards_data) -> None:
@@ -320,10 +320,10 @@ class Site:
             parts.append('<p class="muted">The catalog is empty.</p>')
         parts += ["</section>",
                   f'<p class="source">From <a href="{REPO_URL}/blob/main/catalog/boards.toml">catalog/boards.toml</a>'
-                  " · in a terminal: <code>dusty boards</code></p>"]
+                  " · in a terminal: <code>bdusty boards</code></p>"]
         self.page("/boards/", "Boards",
                   self.doc_main(self.sidebar(guide, boards, g.BOARDS_INDEX), "\n".join(parts)),
-                  section="/boards/", description="Pick LoRa boards for a dusty mesh.",
+                  section="/boards/", description="Pick LoRa boards for a bdusty mesh.",
                   head_extra=f"<style>{css}</style>" if css else "")
 
     def card(self, p: g.Page, info: dict, r: Renderer) -> str:
@@ -346,7 +346,7 @@ class Site:
             f'<p class="badges">{_badges(info)}</p>',
             summary,
             f'<ul class="tags" aria-label="Roles">{role_tags}</ul>',
-            f'<pre><code>dusty radio flash --board {esc(info["id"])} --role {esc(first_role)}</code></pre>',
+            f'<pre><code>bdusty radio flash --board {esc(info["id"])} --role {esc(first_role)}</code></pre>',
             f'<p class="board-links"><a href="{url}">Setup page</a>' + (f" · {browser}" if browser else "") + "</p>",
             "</li>",
         ])
@@ -354,14 +354,14 @@ class Site:
     def landing(self, guide) -> None:
         main = load_template("landing.html").substitute(
             install_cmd=esc(INSTALL_CMD), repo=REPO_URL, version=esc(__version__))
-        self.page("/", "dusty", main, body_class="home",
-                  description="dusty links MeshCore LoRa meshes in different places over the Internet. "
+        self.page("/", "bdusty", main, body_class="home",
+                  description="bdusty links MeshCore LoRa meshes in different places over the Internet. "
                               "Install with one command and try it with no hardware.")
 
     def status(self) -> None:
         main = load_template("status.html").substitute(js=self.assets["js"])
         self.page("/status/", "Hub status", main, section="/status/",
-                  description="Which dusty networks are online on the hub.")
+                  description="Which bdusty networks are online on the hub.")
 
     def not_found(self) -> None:
         main = ('<main id="main" class="wrap narrow"><h1>Page not found</h1>'
@@ -390,7 +390,7 @@ def _badges(info: dict) -> str:
     if info["vendor"]:
         out.append(f'<span class="badge">{esc(info["vendor"])}</span>')
     if info["tested"]:
-        out.append('<span class="badge tested" title="Run through dusty\'s own flashing and setup">'
+        out.append('<span class="badge tested" title="Run through bdusty\'s own flashing and setup">'
                    'Tested here</span>')
     return " ".join(out)
 

@@ -1,7 +1,7 @@
 """A station against a real mosquitto (podman) with the reference ACL.
 
 The station logs in as ``alpha``, the hub is played by the ``relay`` login
-publishing downlinks directly, and ``dusty watch`` watches with the ``viewer`` login.
+publishing downlinks directly, and ``bdusty watch`` watches with the ``viewer`` login.
 """
 
 from __future__ import annotations
@@ -16,19 +16,19 @@ import time
 import uuid
 
 import pytest
-from dusty import contracts_dir, wire
-from dusty.bus import MqttBus
-from dusty.commands import watch
-from dusty.radio.fake import FakeRadio
-from dusty.station import SqliteStore, Station
+from bdusty import contracts_dir, wire
+from bdusty.bus import MqttBus
+from bdusty.commands import watch
+from bdusty.radio.fake import FakeRadio
+from bdusty.station import SqliteStore, Station
 from station.kit import FAST, make_cfg, until
 
 pytestmark = pytest.mark.integration
 
 USERS = {"alpha": "pw-alpha-0123", "relay": "pw-relay-0123", "viewer": "pw-viewer-0123"}
 ACL = contracts_dir() / "relay" / "acl"
-DOWN = "dusty/v1/down/alpha/bridge/friends"
-SCRIPT = {"info": {"name": "BaseStation"}, "channels": ["Public", "dusty", "Family"]}
+DOWN = "bdusty/v1/down/alpha/bridge/friends"
+SCRIPT = {"info": {"name": "BaseStation"}, "channels": ["Public", "bdusty", "Family"]}
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +47,7 @@ def client(b, user, subs=()):
 
 def retained_status(b) -> dict | None:
     got: list = []
-    c = client(b, "viewer", [("dusty/v1/status/alpha", got.append)])
+    c = client(b, "viewer", [("bdusty/v1/status/alpha", got.append)])
     deadline = time.monotonic() + 3
     while not got and time.monotonic() < deadline:
         time.sleep(0.05)
@@ -78,7 +78,7 @@ def test_station_with_real_broker_uplink_downlink_and_clean_offline(broker, tmp_
         await asyncio.wait_for(station.ready.wait(), 10)
         assert await until(lambda: "alpha" in out.getvalue() and "online (radio up)" in out.getvalue(), 10)
 
-        await radio.hear("dusty", "Bob", "hello over mqtt")
+        await radio.hear("bdusty", "Bob", "hello over mqtt")
         await radio.hear("Family", "Ann", "family only")
         assert await until(lambda: "Bob: hello over mqtt" in out.getvalue() and "family only" in
                            out.getvalue(), 10), out.getvalue()
@@ -95,7 +95,7 @@ def test_station_with_real_broker_uplink_downlink_and_clean_offline(broker, tmp_
     asyncio.run(main())
     viewer.close()
     hub.close()
-    assert [(s.channel, s.text) for s in radio.sent] == [("dusty", "[bravo] Cy: hi from bravo")]
+    assert [(s.channel, s.text) for s in radio.sent] == [("bdusty", "[bravo] Cy: hi from bravo")]
     assert station.core.counters["transmitted"] == 1
     assert retained_status(broker)["state"] == "offline"
     assert "[bravo]" not in out.getvalue()                  # the echo guard kept it off the uplink
@@ -114,8 +114,8 @@ class Tee(io.StringIO):
         return super().write(s)
 
 
-def test_dusty_watch_command_against_the_broker(broker, monkeypatch):
-    monkeypatch.setenv("DUSTY_VIEWER_PASSWORD", USERS["viewer"])
+def test_bdusty_watch_command_against_the_broker(broker, monkeypatch):
+    monkeypatch.setenv("BDUSTY_VIEWER_PASSWORD", USERS["viewer"])
     tee = Tee("watched")
     monkeypatch.setattr(sys, "stdout", tee)
     alpha = client(broker, "alpha")
@@ -126,13 +126,13 @@ def test_dusty_watch_command_against_the_broker(broker, monkeypatch):
     def wait(stop):           # stands in for Ctrl-C: return once the line was printed
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline and not tee.seen.is_set():
-            alpha.publish("dusty/v1/up/alpha/bridge/friends", e.to_bytes(), qos=1)
+            alpha.publish("bdusty/v1/up/alpha/bridge/friends", e.to_bytes(), qos=1)
             tee.seen.wait(0.3)
 
     assert watch.run(args, wait=wait) == 0
     alpha.close()
     lines = [json.loads(x) for x in tee.getvalue().splitlines()]
-    assert any(x["topic"] == "dusty/v1/up/alpha/bridge/friends" and x["payload"]["text"] == "watched"
+    assert any(x["topic"] == "bdusty/v1/up/alpha/bridge/friends" and x["payload"]["text"] == "watched"
                for x in lines)
 
 

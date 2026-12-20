@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from dusty.radiosetup import ports as P
+from bdusty.radiosetup import ports as P
 
 V4_NAME = "usb-EXAMPLE_Espressif_USB_JTAG_serial_debug_unit_0001-if00"
 T114_NAME = "usb-EXAMPLE_Heltec_HT-n5262_0002-if00"

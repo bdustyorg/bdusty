@@ -1,22 +1,22 @@
 # The simulator (owner: T4)
 
-This page covers `dusty.sim`: simulated meshes for the public end-to-end tests,
-for `dusty sim demo` (the first thing a new user runs) and for `dusty sim up`
+This page covers `bdusty.sim`: simulated meshes for the public end-to-end tests,
+for `bdusty sim demo` (the first thing a new user runs) and for `bdusty sim up`
 (PLAN Phase 1b: a simulated mesh talking to a real station through a real hub).
 It drives T2's real station code. It does not copy it.
 
 ```
-src/dusty/sim/
+src/bdusty/sim/
   clock.py      VirtualClock (virtual time + callback queue), RealTimeScheduler, run_now
   air.py        SimAir: one mesh's air (delay, loss, repeaters, airtime per radio)
   radio.py      SimRadio: the Radio interface on a SimAir; also a handheld a person types on
   forwarder.py  the Forwarder seam, ForwarderAgent, LoopbackForwarder (demo only)
   world.py      SimWorld: meshes, stations (StationCore), users, InMemoryBroker + ACL, forwarder
   timeline.py   Event, Timeline, describe() (the printed lines)
-  demo.py       `dusty sim demo`
-  live.py       `dusty sim up`: LiveSim (one mesh + T2's Station runner on real time)
-  control.py    the unix-socket control channel for `dusty sim say|down`
-src/dusty/commands/sim.py   the CLI
+  demo.py       `bdusty sim demo`
+  live.py       `bdusty sim up`: LiveSim (one mesh + T2's Station runner on real time)
+  control.py    the unix-socket control channel for `bdusty sim say|down`
+src/bdusty/commands/sim.py   the CLI
 tests/sim/                  cases, air/radio, world, demo, live (in-memory), live (podman)
 mk/sim.mk                   make sim-demo | test-sim | test-sim-integration
 ```
@@ -24,15 +24,15 @@ mk/sim.mk                   make sim-demo | test-sim | test-sim-integration
 ## 1. SimWorld
 
 ```python
-from dusty.sim import SimWorld
+from bdusty.sim import SimWorld
 
 world = SimWorld(seed=1)                        # forwarder=LoopbackForwarder.for_world
 alpha = world.add_mesh("alpha")                 # sf, bw, cr, freq, delay_s, loss, repeaters
 bravo = world.add_mesh("bravo")
-world.add_station(alpha)                        # network "alpha", radio "BaseStation", bridge friends/#dusty
+world.add_station(alpha)                        # network "alpha", radio "BaseStation", bridge friends/#bdusty
 world.add_station(bravo)
 ann = world.add_user(alpha, "Ann")              # a handheld (SimRadio) named Ann
-world.at(0, lambda: ann.say("dusty", "hello"))  # t in simulated seconds from the start
+world.at(0, lambda: ann.say("bdusty", "hello"))  # t in simulated seconds from the start
 world.run_for(60)
 world.transmissions("bravo")                    # [Event(kind="tx", text="[alpha] Ann: hello", ...)]
 ```
@@ -153,7 +153,7 @@ both get through. Case 6 below is where that matters.
 
 ## 3. SimRadio
 
-`SimRadio(air, name, *, role="handheld"|"station", channels=("Public","dusty","Family"),
+`SimRadio(air, name, *, role="handheld"|"station", channels=("Public","bdusty","Family"),
 network="", echo_own=False, readings=None, firmware="sim")`.
 
 * **The `Radio` protocol.** It implements the frozen protocol: `start`, `stop`,
@@ -201,10 +201,10 @@ uses every optional part of the seam.
 
 **`LoopbackForwarder` is a demo forwarder, not a hub.** Its whole job:
 
-* It subscribes to `dusty/v1/up/+/bridge/+` as `relay`.
+* It subscribes to `bdusty/v1/up/+/bridge/+` as `relay`.
 * It overwrites `origin` with the topic's network (`env.with_origin`, keeping the
   id).
-* It publishes the envelope to `dusty/v1/down/<other>/bridge/<b>` for every other
+* It publishes the envelope to `bdusty/v1/down/<other>/bridge/<b>` for every other
   network in `members[b]`, with qos 1 and no retain.
 
 MQTT cannot tell a client who subscribes to what, so `members` is given
@@ -244,7 +244,7 @@ It has no CLI, so it cannot be deployed by accident.
   heard the original on its own air.
 * **Downlink direction, before the hub knows the two networks overlap.** Both
   alpha stations get bravo's line at the same instant. Each waits `tx_delay_s` plus
-  its transmit slot (`dusty.station.transmit_slot`, station.md §3): the 1 s jitter
+  its transmit slot (`bdusty.station.transmit_slot`, station.md §3): the 1 s jitter
   window is cut into slots more than one line's airtime + 0.25 s apart, and each
   station picks one with `sha256(network|id)`. If the slots differ, the later station
   hears the earlier one's line during its wait and drops its copy as `overlap`. If
@@ -257,7 +257,7 @@ It has no CLI, so it cannot be deployed by accident.
   | 100 bytes | 310 / 400 | 191 / 400 | 1 in 2 (2 slots) |
 
   (Slots measured with MeshCore's real 32-symbol preamble at SF7; the random-jitter
-  column was measured with the 16 symbols dusty used to assume, which gave a short
+  column was measured with the 16 symbols bdusty used to assume, which gave a short
   line 3 slots.)
 
   `test_case06_before_the_hub_knows_the_overlap_...` checks, run by run, that a
@@ -278,10 +278,10 @@ Each receiver transmits:
 * at most 16 in the first hour, and 11–13 in each later hour;
 * never less than 5 s apart.
 
-## 6. `dusty sim demo`
+## 6. `bdusty sim demo`
 
 * **The scenario.** Two meshes, `alpha` (Ann, Cat) and `bravo` (Bob, Dee), each with
-  a `BaseStation` that bridges `#dusty` as `friends`. `#Family` is a channel that
+  a `BaseStation` that bridges `#bdusty` as `friends`. `#Family` is a channel that
   both meshes have and nobody bridges (it is not a `[[view]]` either).
 * **The script** (`demo.SCRIPT`):
   1. Ann's message crosses to bravo.
@@ -296,20 +296,20 @@ Each receiver transmits:
 * **Self-check.** It exits 1 and prints `PROBLEM:` if a line went out twice on a
   mesh, or if a message that must stay home crossed.
 * **Flags.** `--seed`, `--loss` and `--repeaters`. The station's INFO logs are
-  silenced unless `dusty -v`.
+  silenced unless `bdusty -v`.
 * **Speed.** It finishes in milliseconds.
 
-## 7. `dusty sim up | say | down`
+## 7. `bdusty sim up | say | down`
 
 ```sh
-DUSTY_SIM_TOKEN=<bravo's secret> dusty sim up --network bravo --hub 127.0.0.1:18883 --transport tcp --no-tls
-dusty sim say bravo "hello from bravo" --sender Bob      # another terminal
-dusty sim down --network bravo                          # or Ctrl-C
+BDUSTY_SIM_TOKEN=<bravo's secret> bdusty sim up --network bravo --hub 127.0.0.1:18883 --transport tcp --no-tls
+bdusty sim say bravo "hello from bravo" --sender Bob      # another terminal
+bdusty sim down --network bravo                          # or Ctrl-C
 ```
 
 ### What `sim up` runs
 
-`dusty sim up` runs `LiveSim` in the foreground:
+`bdusty sim up` runs `LiveSim` in the foreground:
 
 * one `SimAir` scheduled on the asyncio loop (`RealTimeScheduler`);
 * T2's real `Station` runner on a station `SimRadio`;
@@ -327,10 +327,10 @@ simulated mesh leaves nothing behind.
 | Flag | Meaning |
 |---|---|
 | `--network`, `--hub HOST[:PORT]` | Network and hub. Both may come from a join token instead; given together with a token, they must agree with it. |
-| `--token` | A `dusty1:` join token or the bare secret. The default is `$DUSTY_SIM_TOKEN`, which keeps it out of `ps`. Errors never echo it. |
-| `--transport websockets\|tcp` | Default `websockets`, as `dusty hub join`. |
-| `--no-tls`, `--ca-file`, `--ws-path` | Connection details, as `dusty hub join`. |
-| `--bridge`, `--channel` | Default `friends` and `dusty`. |
+| `--token` | A `bdusty1:` join token or the bare secret. The default is `$BDUSTY_SIM_TOKEN`, which keeps it out of `ps`. Errors never echo it. |
+| `--transport websockets\|tcp` | Default `websockets`, as `bdusty hub join`. |
+| `--no-tls`, `--ca-file`, `--ws-path` | Connection details, as `bdusty hub join`. |
+| `--bridge`, `--channel` | Default `friends` and `bdusty`. |
 | `--radio-name` | Default `BaseStation`. |
 
 A local stack's plain MQTT port (`127.0.0.1:18883`) needs `--transport tcp
@@ -343,7 +343,7 @@ WebSocket/TLS defaults.
 
 * The socket is mode 0600 (created under `umask 0177`) inside a 0700 directory.
 * Its path must fit in 100 bytes. Otherwise `sim up` says to shorten
-  `DUSTY_STATE_DIR`.
+  `BDUSTY_STATE_DIR`.
 * At start, a socket that answers `ping` means a live `sim up`, and the second one
   is refused. A socket that does not answer is stale and is replaced.
 * `sim up` removes the socket on exit.
@@ -368,9 +368,9 @@ How `say` behaves:
 
 ### Exit codes
 
-* `dusty sim say`: 0 when sent; 1 when nothing is running for that network, or the
+* `bdusty sim say`: 0 when sent; 1 when nothing is running for that network, or the
   sim refused (with the reason).
-* `dusty sim down [--network N]`:
+* `bdusty sim down [--network N]`:
   * stops one, or every running sim when no network is given;
   * waits up to 15 s for each socket to disappear;
   * removes stale sockets;

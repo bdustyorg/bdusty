@@ -1,14 +1,14 @@
 # owner: T5
-"""`dusty doctor` with injected groups, services, PATH and a fake serial world."""
+"""`bdusty doctor` with injected groups, services, PATH and a fake serial world."""
 
 from __future__ import annotations
 
 import json
 
 import pytest
-from dusty import cli
-from dusty.catalog import load_catalog
-from dusty.radiosetup import doctor as D
+from bdusty import cli
+from bdusty.catalog import load_catalog
+from bdusty.radiosetup import doctor as D
 
 V4_NAME = "usb-EXAMPLE_Espressif_USB_JTAG_serial_debug_unit_0001-if00"
 T114_NAME = "usb-EXAMPLE_Heltec_HT-n5262_0002-if00"
@@ -106,7 +106,7 @@ def test_cli_doctor_opens_nothing(world, no_device_open, monkeypatch, capsys):
     assert port["status"] == "WARN" and "77 (station)" in port["detail"]
     cli.main(["doctor"])
     out = capsys.readouterr().out
-    assert f"WARN  port {link}" in out and "fix: dusty refuses ports in use" in out
+    assert f"WARN  port {link}" in out and "fix: bdusty refuses ports in use" in out
 
 
 def test_permission_fix_names_the_ports_own_group(monkeypatch, tmp_path):
@@ -116,7 +116,7 @@ def test_permission_fix_names_the_ports_own_group(monkeypatch, tmp_path):
     import pwd as _pwd
     from types import SimpleNamespace
 
-    from dusty.radiosetup import doctor as D
+    from bdusty.radiosetup import doctor as D
 
     dev = tmp_path / "ttyUSB0"
     dev.write_text("")
@@ -128,5 +128,5 @@ def test_permission_fix_names_the_ports_own_group(monkeypatch, tmp_path):
     monkeypatch.setattr(D.grp, "getgrnam", lambda name: SimpleNamespace(gr_mem=["someone"]))
     assert "sudo usermod -aG plugdev me" in D.permission_fix(str(dev))
     monkeypatch.setattr(D.grp, "getgrnam", lambda name: SimpleNamespace(gr_mem=["me"]))
-    assert "log in again, or run dusty under `sg plugdev" in D.permission_fix(str(dev))
+    assert "log in again, or run bdusty under `sg plugdev" in D.permission_fix(str(dev))
     del _grp, _os, _pwd

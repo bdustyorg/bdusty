@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:dusty:relay:sensor:v1",
-  "title": "dusty sensor readings, version 1",
-  "description": "Station -> viewers on dusty/v1/up/<net>/sensor/<slug>. Readings are passed through from MeshCore telemetry.",
+  "$id": "urn:bdusty:relay:sensor:v1",
+  "title": "bdusty sensor readings, version 1",
+  "description": "Station -> viewers on bdusty/v1/up/<net>/sensor/<slug>. Readings are passed through from MeshCore telemetry.",
   "type": "object",
   "required": ["v", "origin", "node", "readings", "heard_at"],
   "properties": {

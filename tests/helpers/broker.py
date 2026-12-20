@@ -1,4 +1,4 @@
-"""pytest wrapper around dusty.testing.broker (which other repos import directly).
+"""pytest wrapper around bdusty.testing.broker (which other repos import directly).
 
     @pytest.mark.integration
     def test_x(mosquitto):
@@ -13,7 +13,7 @@ across a module, call it from a module-scoped fixture of your own.
 from __future__ import annotations
 
 import pytest
-from dusty.testing.broker import (  # noqa: F401  (re-exported for tests)
+from bdusty.testing.broker import (  # noqa: F401  (re-exported for tests)
     DEFAULT_CONF,
     IMAGE,
     Broker,

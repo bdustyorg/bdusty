@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 
 import pytest
-from dusty import airtime, wire
-from dusty.station import AirtimeWindow, MemoryStore, SqliteStore, TokenBucket
+from bdusty import airtime, wire
+from bdusty.station import AirtimeWindow, MemoryStore, SqliteStore, TokenBucket
 from station.kit import DOWN, SF12, T0, drain, env, make_core, transmits
 
 

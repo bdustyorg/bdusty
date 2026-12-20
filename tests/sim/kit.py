@@ -1,14 +1,14 @@
 """Helpers for the simulator tests: ``from sim.kit import ...`` (owner: T4).
 
 ``tests/`` is on sys.path and this directory has no ``__init__.py``, so it
-imports as the namespace package ``sim`` (not to be confused with ``dusty.sim``).
+imports as the namespace package ``sim`` (not to be confused with ``bdusty.sim``).
 """
 
 from __future__ import annotations
 
-from dusty import topics
-from dusty.sim import SimWorld
-from dusty.sim import timeline as tl
+from bdusty import topics
+from bdusty.sim import SimWorld
+from bdusty.sim import timeline as tl
 
 USERS = {"alpha": ("Ann", "Cat"), "bravo": ("Bob", "Dee"), "charlie": ("Eve", "Fay")}
 

@@ -24,14 +24,14 @@ import json
 import time
 
 import pytest
-from dusty import airtime, topics, wire
-from dusty.station import transmit_slot
+from bdusty import airtime, topics, wire
+from bdusty.station import transmit_slot
 from sim.kit import bridge_topics, heard_relayed, tl, tx_texts, world_with
 
 TEXT = "at the trailhead"
 
 
-def say_at(world, t, user, text, channel="dusty"):
+def say_at(world, t, user, text, channel="bdusty"):
     radio = world.user(user)
     world.at(t, lambda: radio.say(channel, text))
 
@@ -51,8 +51,8 @@ def test_case01_alpha_message_on_bravo_air_once_formatted(mesh_kw, station_kw):
     assert world.transmissions()[0].network == "bravo"
     for user in ("Bob", "Dee"):
         assert heard_relayed(world.user(user)) == [f"BaseStation: [alpha] Ann: {TEXT}"]
-    assert bridge_topics(world, topics.UP_BRIDGE) == ["dusty/v1/up/alpha/bridge/friends"]
-    assert bridge_topics(world, topics.DOWN_BRIDGE) == ["dusty/v1/down/bravo/bridge/friends"]
+    assert bridge_topics(world, topics.UP_BRIDGE) == ["bdusty/v1/up/alpha/bridge/friends"]
+    assert bridge_topics(world, topics.DOWN_BRIDGE) == ["bdusty/v1/down/bravo/bridge/friends"]
     assert not world.broker.denied                                      # every login stayed in its topics
 
 
@@ -105,7 +105,7 @@ def test_case04_non_bridged_channel_and_direct_message_never_reach_bridge_topics
     assert not any(b"bring the map" in p for p in payloads)
     if views:                                                           # view-only, never bridged
         assert alpha.counters["up_chan"] == 1
-        assert [r.topic for r in world.broker.log if "/chan/" in r.topic] == ["dusty/v1/up/alpha/chan/family"]
+        assert [r.topic for r in world.broker.log if "/chan/" in r.topic] == ["bdusty/v1/up/alpha/chan/family"]
     else:
         assert alpha.counters["kept_home"] == 1
         assert world.timeline.of(tl.KEPT, network="alpha")
@@ -125,7 +125,7 @@ def test_case05_hand_typed_marker_is_not_sent_up():
 
 def overlap_world(seed=1, alpha_limits=(None, None)):
     """Mesh alpha with two stations (alpha, alpha2), mesh bravo with one."""
-    from dusty.sim import SimWorld
+    from bdusty.sim import SimWorld
 
     world = SimWorld(seed=seed)
     a, b = world.add_mesh("alpha"), world.add_mesh("bravo")
@@ -215,7 +215,7 @@ def test_case06_before_the_hub_knows_the_overlap_duplicates_happen_only_on_a_sha
 # --- 7: rate limit at each receiving station (station-side half) ----------------------------
 
 def test_case07_100_uplinks_in_a_minute_burst_4_then_12_per_hour_at_each_receiver():
-    from dusty.sim import SimWorld
+    from bdusty.sim import SimWorld
 
     world = SimWorld(seed=3)
     for name, users in (("alpha", ["Ann"]), ("bravo", ["Bob", "Dee", "Gus", "Hal"]), ("charlie", ["Eve"])):
@@ -225,9 +225,9 @@ def test_case07_100_uplinks_in_a_minute_burst_4_then_12_per_hour_at_each_receive
             world.add_user(mesh, u)
     talkers = [world.user(u) for u in ("Bob", "Dee", "Gus", "Hal")]
     for i in range(100):                                    # 100 uplinks in the first minute
-        world.at(i * 0.6, lambda i=i: talkers[i % 4].say("dusty", f"flood {i}"))
+        world.at(i * 0.6, lambda i=i: talkers[i % 4].say("bdusty", f"flood {i}"))
     for k in range(180):                                    # then one a minute for three hours
-        world.at(60 + 60 * k, lambda k=k: talkers[k % 4].say("dusty", f"steady {k}"))
+        world.at(60 + 60 * k, lambda k=k: talkers[k % 4].say("bdusty", f"steady {k}"))
     started = time.perf_counter()
     world.run_for(3 * 3600 + 300)
     assert time.perf_counter() - started < 10               # three hours of limiting, quickly
@@ -283,7 +283,7 @@ def test_case10_station_offline_ten_minutes_no_burst_when_it_returns():
     world.at(610, lambda: world.reconnect_station("alpha"))
     world.run_until(1500)
 
-    status = json.loads(world.broker.retained["dusty/v1/status/alpha"])
+    status = json.loads(world.broker.retained["bdusty/v1/status/alpha"])
     assert status["state"] == "online"
     assert tx_texts(world, "alpha") == []                          # nothing from while it was away
     assert world.station("alpha").core.counters["downlinks"] == 0  # clean session: never delivered
@@ -321,7 +321,7 @@ def test_forged_origin_is_overwritten_by_the_demo_forwarder_and_fails_the_id_che
     alpha = world.station("alpha").bus
     env = wire.Envelope.create("charlie", "friends", "Mallory", "I am charlie", int(world.clock()) - 1,
                                int(world.clock()))
-    alpha.publish("dusty/v1/up/alpha/bridge/friends", env.to_bytes(), qos=1)
+    alpha.publish("bdusty/v1/up/alpha/bridge/friends", env.to_bytes(), qos=1)
     world.run_for(60)
     assert world.station("bravo").core.drops_down["invalid"] == 1
     assert tx_texts(world) == []

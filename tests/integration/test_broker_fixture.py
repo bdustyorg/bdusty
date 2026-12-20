@@ -11,8 +11,8 @@ import time
 import uuid
 
 import pytest
-from dusty import wire
-from dusty.bus import BusMessage, MqttBus
+from bdusty import wire
+from bdusty.bus import BusMessage, MqttBus
 
 pytestmark = pytest.mark.integration
 
@@ -55,12 +55,12 @@ def bus(broker, user, transport="tcp", **kw):
 def test_round_trip(broker, transport):
     a, v = bus(broker, "alpha", transport), bus(broker, "viewer", transport)
     inbox = Inbox()
-    v.subscribe("dusty/v1/#", inbox)
+    v.subscribe("bdusty/v1/#", inbox)
     try:
         assert a.connect() and v.connect(), (a.last_error, v.last_error)
         time.sleep(0.2)
         payload = f"hello over {transport}"
-        assert a.publish("dusty/v1/up/alpha/chan/x", payload, qos=1)
+        assert a.publish("bdusty/v1/up/alpha/chan/x", payload, qos=1)
         assert inbox.wait_for(lambda m: m.payload == payload.encode() and not m.retain)
     finally:
         a.close(), v.close()
@@ -77,21 +77,21 @@ def test_wrong_password_is_refused(broker):
     try:
         assert not b.connect(timeout=2.0)
         assert "authori" in b.last_error.lower()
-        assert b.publish("dusty/v1/up/alpha/chan/x", b"x") is False
+        assert b.publish("bdusty/v1/up/alpha/chan/x", b"x") is False
     finally:
         b.close()
 
 
 def test_retained_status_and_last_will(broker):
     st = bus(broker, "alpha")
-    st.set_will("dusty/v1/status/alpha", wire.Status.will().to_bytes())
+    st.set_will("bdusty/v1/status/alpha", wire.Status.will().to_bytes())
     onlines = []
-    st.on_connect(lambda: onlines.append(st.publish("dusty/v1/status/alpha",
+    st.on_connect(lambda: onlines.append(st.publish("bdusty/v1/status/alpha",
                                                     wire.Status("online", 1, "up").to_bytes(), retain=True, qos=1)))
     assert st.connect()
     late = bus(broker, "viewer")
     inbox = Inbox()
-    late.subscribe("dusty/v1/status/+", inbox)
+    late.subscribe("bdusty/v1/status/+", inbox)
     try:
         assert late.connect()
         assert inbox.wait_for(lambda m: m.retain and wire.Status.from_json(m.payload).state == "online")
@@ -103,19 +103,19 @@ def test_retained_status_and_last_will(broker):
         st.close(), late.close()
         cleaner = bus(broker, "alpha")
         cleaner.connect()
-        cleaner.publish("dusty/v1/status/alpha", b"", retain=True, qos=1)
+        cleaner.publish("bdusty/v1/status/alpha", b"", retain=True, qos=1)
         cleaner.close()
 
 
 def test_payload_size_limit(broker):
     a, v = bus(broker, "alpha"), bus(broker, "viewer")
     inbox = Inbox()
-    v.subscribe("dusty/v1/up/alpha/#", inbox)
+    v.subscribe("bdusty/v1/up/alpha/#", inbox)
     try:
         assert a.connect() and v.connect()
         time.sleep(0.2)
-        a.publish("dusty/v1/up/alpha/chan/big", b"x" * 1025, qos=1)
-        a.publish("dusty/v1/up/alpha/chan/ok", b"x" * 1024, qos=1)
+        a.publish("bdusty/v1/up/alpha/chan/big", b"x" * 1025, qos=1)
+        a.publish("bdusty/v1/up/alpha/chan/ok", b"x" * 1024, qos=1)
         assert inbox.wait_for(lambda m: m.topic.endswith("/ok"))
         time.sleep(0.3)
         assert not any(m.topic.endswith("/big") for m in inbox.items)
@@ -128,7 +128,7 @@ def test_restart_reconnects_and_restores_subscriptions(mosquitto):
     b = mosquitto(users=USERS)
     a, v = bus(b, "alpha", reconnect_min=1, reconnect_max=2), bus(b, "viewer", reconnect_min=1, reconnect_max=2)
     inbox, connects = Inbox(), []
-    v.subscribe("dusty/v1/#", inbox)
+    v.subscribe("bdusty/v1/#", inbox)
     v.on_connect(lambda: connects.append(time.monotonic()))
     try:
         assert a.connect() and v.connect()
@@ -138,7 +138,7 @@ def test_restart_reconnects_and_restores_subscriptions(mosquitto):
             time.sleep(0.1)
         assert len(connects) >= 2 and a.is_connected()
         time.sleep(0.3)
-        a.publish("dusty/v1/up/alpha/chan/x", b"after restart", qos=1)
+        a.publish("bdusty/v1/up/alpha/chan/x", b"after restart", qos=1)
         assert inbox.wait_for(lambda m: m.payload == b"after restart")
     finally:
         a.close(), v.close()

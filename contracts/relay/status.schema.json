@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:dusty:relay:status:v1",
-  "title": "dusty station status, version 1",
-  "description": "Retained on dusty/v1/status/<net>. The last will is {\"v\":1,\"state\":\"offline\",\"at\":0,\"radio\":\"unknown\"}.",
+  "$id": "urn:bdusty:relay:status:v1",
+  "title": "bdusty station status, version 1",
+  "description": "Retained on bdusty/v1/status/<net>. The last will is {\"v\":1,\"state\":\"offline\",\"at\":0,\"radio\":\"unknown\"}.",
   "type": "object",
   "required": ["v", "state", "at"],
   "properties": {

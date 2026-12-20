@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from dusty import wire
+from bdusty import wire
 
 
 def env(**kw):

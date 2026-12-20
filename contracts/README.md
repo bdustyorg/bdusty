@@ -1,4 +1,4 @@
-# dusty contracts
+# bdusty contracts
 
 Formats that cross a boundary between programs, kept in one place so station, hub,
 simulator and camera code cannot drift.
@@ -15,5 +15,5 @@ vectors/relay_*.json      golden vectors replayed by the tests
 vectors/generate.py       regenerates the vectors from the formulas, independent of src/
 ```
 
-The installed package carries this directory too: `dusty.contracts_dir()` returns it.
+The installed package carries this directory too: `bdusty.contracts_dir()` returns it.
 Consumers in other repos vendor what they need at a tag and record the tag.

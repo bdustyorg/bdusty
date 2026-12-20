@@ -1,4 +1,4 @@
-# dusty core. Owner: T1. Other tasks add targets in mk/<task>.mk (included at the end).
+# bdusty core. Owner: T1. Other tasks add targets in mk/<task>.mk (included at the end).
 PY ?= .venv/bin/python
 
 .PHONY: help test test-unit test-integration privacy hooks vectors

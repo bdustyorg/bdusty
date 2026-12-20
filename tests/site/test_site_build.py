@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from dusty.commands import guide as g
+from bdusty.commands import guide as g
 
 REPO = Path(__file__).resolve().parents[2]
 GUIDE = REPO / "docs" / "guide"
@@ -25,8 +25,8 @@ def _load(name: str, path: Path):
     return mod
 
 
-build_mod = _load("dusty_site_build", REPO / "site" / "build.py")
-check_mod = _load("dusty_site_check", REPO / "site" / "check.py")
+build_mod = _load("bdusty_site_build", REPO / "site" / "build.py")
+check_mod = _load("bdusty_site_check", REPO / "site" / "check.py")
 
 FIXTURE_CATALOG = """
 schema = 1
@@ -122,7 +122,7 @@ def test_hand_written_board_pages_get_catalog_facts(real_site):
         doc = html(real_site.out, f"/boards/{p.stem}/")
         assert "&lt;!-- catalog --&gt;" not in doc and "<!-- catalog -->" not in doc
         if any(b["id"] == p.stem for b in g.load_boards(CATALOG)):
-            assert "Tested through dusty" in doc, p.stem
+            assert "Tested through bdusty" in doc, p.stem
 
 
 def test_fixture_catalog_generates_missing_pages(tmp_path, fixture_catalog):
@@ -134,7 +134,7 @@ def test_fixture_catalog_generates_missing_pages(tmp_path, fixture_catalog):
     assert "Fixture Board 9000" in page
     assert "A gotcha that only this board has." in page
     assert "Never power a radio without its antenna." in page
-    assert "dusty radio flash --board fixture-board --role repeater" in page
+    assert "bdusty radio flash --board fixture-board --role repeater" in page
     picker = html(out, "/boards/")
     assert picker.count('<li class="board"') == 2
     assert 'data-roles="repeater" data-mcu="nrf52840"' in picker
@@ -161,10 +161,10 @@ def test_build_fails_on_a_broken_guide_link(tmp_path):
 def test_links_and_anchors_are_rewritten(real_site):
     doc = html(real_site.out, "/guide/troubleshooting/")
     assert 'href="/boards/heltec-v4/"' in doc
-    assert 'href="/guide/base-station/#3-put-the-dusty-channel-on-your-handhelds"' in doc
+    assert 'href="/guide/base-station/#3-put-the-bdusty-channel-on-your-handhelds"' in doc
     assert 'id="a-radio-disappears-or-flashing-fails-halfway"' in doc
     hub = html(real_site.out, "/guide/hub/")
-    assert "https://github.com/bdustyorg/dusty/blob/main/examples/station.example.toml" in hub
+    assert "https://github.com/bdustyorg/bdusty/blob/main/examples/station.example.toml" in hub
     assert not re.search(r'href="(?!https://github\.com/)[^"]*\.md[#"]', hub)
 
 
@@ -207,8 +207,8 @@ def test_status_js_reads_only_fields_of_the_example_status():
 
 def test_landing_has_install_command(real_site):
     doc = html(real_site.out, "/")
-    assert "curl -LsSf https://raw.githubusercontent.com/bdustyorg/dusty/main/install.sh | sh" in doc
-    assert "dusty sim demo" in doc
+    assert "curl -LsSf https://raw.githubusercontent.com/bdustyorg/bdusty/main/install.sh | sh" in doc
+    assert "bdusty sim demo" in doc
 
 
 def test_checker_catches_missing_targets_and_fragments(tmp_path):
@@ -226,7 +226,7 @@ def test_checker_catches_missing_targets_and_fragments(tmp_path):
 
 
 def test_heading_slugs_match_github():
-    assert g.heading_slug("3. Put the dusty channel on your handhelds") == \
-        "3-put-the-dusty-channel-on-your-handhelds"
+    assert g.heading_slug("3. Put the bdusty channel on your handhelds") == \
+        "3-put-the-bdusty-channel-on-your-handhelds"
     assert g.heading_slug("Flash it without any tools (UF2)") == "flash-it-without-any-tools-uf2"
     assert g.heading_slug("\"Port is busy\" or `x`") == "port-is-busy-or-x"

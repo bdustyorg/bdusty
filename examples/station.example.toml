@@ -1,9 +1,9 @@
-# A dusty base station. Copy to ~/.config/dusty/station.toml (or run
-# `dusty station init`, which writes one for you) and edit.
+# A bdusty base station. Copy to ~/.config/bdusty/station.toml (or run
+# `bdusty station init`, which writes one for you) and edit.
 #
 # Secrets NEVER go in this file. The hub secret lives in
-# ~/.config/dusty/secrets.env (mode 0600) as DUSTY_HUB_SECRET=..., written by
-# `dusty hub join <token>`, or in the environment. Keys whose names contain
+# ~/.config/bdusty/secrets.env (mode 0600) as BDUSTY_HUB_SECRET=..., written by
+# `bdusty hub join <token>`, or in the environment. Keys whose names contain
 # password/secret/token are refused here.
 
 # Your network's public name: lowercase letters, digits, '-' or '_', at most 32.
@@ -12,7 +12,7 @@
 network = "alpha"
 
 [station]
-db = ""                  # SQLite file; "" means ~/.local/state/dusty/station-<network>.db
+db = ""                  # SQLite file; "" means ~/.local/state/bdusty/station-<network>.db
 
 [radio]
 # The MeshCore USB companion radio. Use the stable /dev/serial/by-id/ path,
@@ -34,7 +34,7 @@ transmit = true          # false: receive-only; messages from the Internet are n
 # hub operator must also list this network as a member of the bridge.
 [[bridge]]
 name = "friends"         # the bridge's name on the hub
-channel = "dusty"        # your radio's channel name (a private channel; see `dusty radio config`)
+channel = "bdusty"        # your radio's channel name (a private channel; see `bdusty radio config`)
 allow_public = false     # bridging MeshCore's "Public" channel needs this set to true
 
 # Channels published read-only to the hub, where its operator can read them. Never

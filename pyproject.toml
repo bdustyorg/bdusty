@@ -1,6 +1,6 @@
 [project]
-name = "dusty"
-version = "0.1.0"
+name = "bdusty"
+version = "0.2.0"
 description = "Bridge MeshCore LoRa meshes over the Internet: flash and configure radios, run a base station, join a hub."
 readme = "README.md"
 license = "MIT"
@@ -13,10 +13,10 @@ dependencies = [
 ]
 
 [project.scripts]
-dusty = "dusty.cli:main"
+bdusty = "bdusty.cli:main"
 
 # Extra top-level commands come from OTHER packages through the entry-point
-# group "dusty.plugins" (for example `dusty cam`, `dusty hubd`). Each entry
+# group "bdusty.plugins" (for example `bdusty cam`, `bdusty hubd`). Each entry
 # point names a module exposing register(subparsers), or that callable itself.
 # See docs/design/interfaces.md, "CLI and plugins".
 
@@ -31,15 +31,15 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dusty"]
+packages = ["src/bdusty"]
 
-# The wire contracts ship inside the package so an installed `dusty` (and the
-# private hub) can read them: dusty.contracts_dir() finds them.
+# The wire contracts ship inside the package so an installed `bdusty` (and the
+# private hub) can read them: bdusty.contracts_dir() finds them.
 [tool.hatch.build.targets.wheel.force-include]
-"contracts" = "dusty/_contracts"
-"catalog" = "dusty/_catalog"
-"docs/guide" = "dusty/_guide"
-"examples" = "dusty/_examples"
+"contracts" = "bdusty/_contracts"
+"catalog" = "bdusty/_catalog"
+"docs/guide" = "bdusty/_guide"
+"examples" = "bdusty/_examples"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -47,6 +47,6 @@ addopts = "--import-mode=importlib -ra"
 pythonpath = ["tests"]
 markers = [
     "integration: needs podman and the local eclipse-mosquitto:2 image",
-    "hil: hardware in the loop; needs DUSTY_HIL_PORT",
+    "hil: hardware in the loop; needs BDUSTY_HIL_PORT",
     "slow: takes more than a few seconds",
 ]

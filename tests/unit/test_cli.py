@@ -6,9 +6,9 @@ from importlib.metadata import EntryPoint
 from pathlib import Path
 
 import pytest
-from dusty import __version__, cli, plugins
+from bdusty import __version__, cli, plugins
 
-DUSTY = Path(sys.executable).parent / "dusty"
+BDUSTY = Path(sys.executable).parent / "bdusty"
 
 
 def test_help_lists_every_command(capsys):
@@ -24,7 +24,7 @@ def test_help_lists_every_command(capsys):
 def test_version(capsys):
     with pytest.raises(SystemExit):
         cli.main(["--version"])
-    assert capsys.readouterr().out.strip() == f"dusty {__version__}"
+    assert capsys.readouterr().out.strip() == f"bdusty {__version__}"
 
 
 @pytest.mark.parametrize("argv,name", [
@@ -35,9 +35,9 @@ def test_version(capsys):
 ])
 def test_stubs_say_not_implemented(argv, name, capsys):
     if not _is_stub(argv):
-        pytest.skip(f"`dusty {name}` is implemented now")
+        pytest.skip(f"`bdusty {name}` is implemented now")
     assert cli.main(argv) == 2
-    assert f"dusty {name}: not implemented yet" in capsys.readouterr().err
+    assert f"bdusty {name}: not implemented yet" in capsys.readouterr().err
 
 
 def _is_stub(argv):
@@ -60,41 +60,46 @@ def test_plugins_register_and_failures_only_warn():
 
     p = argparse.ArgumentParser()
     sub = p.add_subparsers()
-    good = EntryPoint("demo", "dusty_test_plugin:register", "dusty.plugins")
-    bad = EntryPoint("broken", "no_such_module_xyz", "dusty.plugins")
-    module = type(sys)("dusty_test_plugin")
+    good = EntryPoint("demo", "bdusty_test_plugin:register", "bdusty.plugins")
+    bad = EntryPoint("broken", "no_such_module_xyz", "bdusty.plugins")
+    module = type(sys)("bdusty_test_plugin")
 
     def register(subparsers):
         q = subparsers.add_parser("demo", help="a plugin command")
         q.set_defaults(func=lambda a: 7)
 
     module.register = register
-    sys.modules["dusty_test_plugin"] = module
+    sys.modules["bdusty_test_plugin"] = module
     warnings = []
     try:
         status = plugins.load_plugins(sub, eps=[good, bad], warn=warnings.append)
     finally:
-        del sys.modules["dusty_test_plugin"]
+        del sys.modules["bdusty_test_plugin"]
     assert [s.ok for s in status] == [True, False]
     assert "broken" in warnings[0] and len(warnings) == 1
     assert p.parse_args(["demo"]).func(None) == 7
 
 
 def test_console_script_runs():
-    r = subprocess.run([str(DUSTY), "--help"], capture_output=True, text=True)
+    r = subprocess.run([str(BDUSTY), "--help"], capture_output=True, text=True)
     assert r.returncode == 0 and "station" in r.stdout
 
 
 def test_register_does_not_import_heavy_libraries():
-    code = ("import sys, dusty.cli; dusty.cli.build_parser(plugins=False); "
+    code = ("import sys, bdusty.cli; bdusty.cli.build_parser(plugins=False); "
             "print(sorted(m for m in ('meshcore', 'paho') if m in sys.modules))")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.stdout.strip() == "[]", r.stderr
 
 
-@pytest.mark.parametrize("argv", [["relay", "join", "dusty1:hub.example.org:alpha:S3cret"],
-                                  ["-v", "relay", "status"], ["relay"]])
-def test_the_old_relay_command_says_where_it_went(argv, capsys):
-    assert cli.main(argv) == 2
-    err = capsys.readouterr().err
-    assert "is now `dusty hub`" in err and "S3cret" not in err
+def test_settings_from_before_the_rename_still_count(tmp_path, monkeypatch):
+    """`dusty` until 2026-12. radio.toml in the old folder lists ports that must stay closed."""
+    from bdusty import config
+
+    monkeypatch.delenv("BDUSTY_CONFIG_DIR", raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert config.config_dir() == tmp_path / "bdusty"
+    (tmp_path / "dusty").mkdir()
+    assert config.config_dir() == tmp_path / "dusty"
+    (tmp_path / "bdusty").mkdir()
+    assert config.config_dir() == tmp_path / "bdusty"

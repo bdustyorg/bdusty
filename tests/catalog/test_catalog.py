@@ -1,6 +1,6 @@
 # owner: T5
 """catalog/boards.toml, catalog/meshcore.lock.toml, tools/update_catalog.py and
-`dusty boards`. Offline: generate() runs against fake releases and fake downloads."""
+`bdusty boards`. Offline: generate() runs against fake releases and fake downloads."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from dusty import catalog_dir, cli
-from dusty.catalog import (KINDS_BY_METHOD, ROLES, CatalogError, load_catalog, load_lock,
+from bdusty import catalog_dir, cli
+from bdusty.catalog import (KINDS_BY_METHOD, ROLES, CatalogError, load_catalog, load_lock,
                            loads_catalog, loads_lock)
 
 REPO = Path(__file__).resolve().parents[2]
@@ -330,7 +330,7 @@ def test_check_esp_image(tmp_path):
 def test_cached_real_firmware_matches_the_lock():
     """When the maintainer's firmware cache exists, the pinned merged images there must
     hash to the lock and carry the right ESP header. Skipped on a fresh machine."""
-    real = Path.home() / ".cache" / "dusty" / "firmware"
+    real = Path.home() / ".cache" / "bdusty" / "firmware"
     checked = 0
     for b in CAT.boards:
         for role in b.roles:
@@ -346,7 +346,7 @@ def test_cached_real_firmware_matches_the_lock():
         pytest.skip("no cached firmware")
 
 
-# --- dusty boards -------------------------------------------------------------------------
+# --- bdusty boards -------------------------------------------------------------------------
 
 def test_cli_boards_table(capsys):
     assert cli.main(["boards"]) == 0
@@ -370,7 +370,7 @@ def test_cli_boards_json(capsys):
 def test_cli_boards_one(capsys):
     assert cli.main(["boards", "rak4631"]) == 0
     out = capsys.readouterr().out
-    assert "RAK" in out and "dusty guide rak4631" in out and "Gotchas" in out
+    assert "RAK" in out and "bdusty guide rak4631" in out and "Gotchas" in out
     assert cli.main(["boards", "rak4631", "--json"]) == 0
     assert [b["id"] for b in json.loads(capsys.readouterr().out)["boards"]] == ["rak4631"]
     assert cli.main(["boards", "rak463"]) == 2

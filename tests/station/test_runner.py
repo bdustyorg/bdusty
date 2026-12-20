@@ -7,22 +7,22 @@ import json
 import time
 
 import pytest
-from dusty import contracts_dir, wire
-from dusty.bus import InMemoryBroker
-from dusty.radio.fake import FakeRadio
-from dusty.station import LocalBus, MemoryStore, Station, read_state, state_path
-from dusty.station import admin
+from bdusty import contracts_dir, wire
+from bdusty.bus import InMemoryBroker
+from bdusty.radio.fake import FakeRadio
+from bdusty.station import LocalBus, MemoryStore, Station, read_state, state_path
+from bdusty.station import admin
 from station.kit import DOWN, FAST, NOTICE, env, make_cfg, until
 
 USERS = {"alpha": "pw-alpha", "relay": "pw-relay", "viewer": "pw-viewer"}
 SCRIPT = {
     "info": {"name": "BaseStation"},
-    "channels": ["Public", "dusty", "Family"],
+    "channels": ["Public", "bdusty", "Family"],
     "events": [
-        {"type": "channel", "channel": "dusty", "sender": "Bob", "text": "hello", "sender_timestamp": 1765000000},
+        {"type": "channel", "channel": "bdusty", "sender": "Bob", "text": "hello", "sender_timestamp": 1765000000},
         {"type": "channel", "channel": "Family", "sender": "Ann", "text": "view only"},
         {"type": "channel", "channel": "Public", "sender": "Cy", "text": "stays home"},
-        {"type": "channel", "channel": "dusty", "sender": "Ann", "text": "[bravo] looks relayed"},
+        {"type": "channel", "channel": "bdusty", "sender": "Ann", "text": "[bravo] looks relayed"},
         {"type": "telemetry", "node": "GardenSensor", "readings": [{"channel": 1, "type": "temperature",
                                                                     "value": 21.5}]},
     ],
@@ -47,15 +47,15 @@ class Rig:
         self.hub = self.broker.client("relay", "relay", USERS["relay"])
         self.viewer = self.broker.client("viewer-1", "viewer", USERS["viewer"])
         self.seen, self.hub_seen = Inbox(), Inbox()
-        self.viewer.subscribe("dusty/v1/up/#", self.seen)
-        self.viewer.subscribe("dusty/v1/status/#", self.seen)
-        self.hub.subscribe("dusty/v1/#", self.hub_seen)
+        self.viewer.subscribe("bdusty/v1/up/#", self.seen)
+        self.viewer.subscribe("bdusty/v1/status/#", self.seen)
+        self.hub.subscribe("bdusty/v1/#", self.hub_seen)
         assert self.viewer.connect() and self.hub.connect()
         kw = {"store": MemoryStore(), "state_file": False, "health_every_s": 0.02, **station_kw}
         self.station = Station(self.cfg, self.radio, self.bus, **kw)
 
     def status(self):
-        raw = self.broker.retained.get("dusty/v1/status/alpha")
+        raw = self.broker.retained.get("bdusty/v1/status/alpha")
         return json.loads(raw) if raw else None
 
     def run(self, scenario):
@@ -77,13 +77,13 @@ def test_uplinks_go_to_the_right_topics_and_nothing_else():
 
     async def scenario(r):
         await r.radio.wait_played()
-        assert await until(lambda: len(r.seen.topics("dusty/v1/up/")) == 3)
+        assert await until(lambda: len(r.seen.topics("bdusty/v1/up/")) == 3)
         await asyncio.sleep(0.05)
 
     rig.run(scenario)
-    assert sorted(rig.seen.topics("dusty/v1/up/")) == [
-        "dusty/v1/up/alpha/bridge/friends", "dusty/v1/up/alpha/chan/family",
-        "dusty/v1/up/alpha/sensor/gardensensor"]
+    assert sorted(rig.seen.topics("bdusty/v1/up/")) == [
+        "bdusty/v1/up/alpha/bridge/friends", "bdusty/v1/up/alpha/chan/family",
+        "bdusty/v1/up/alpha/sensor/gardensensor"]
     up = [m for m in rig.seen if m.topic.endswith("/bridge/friends")][0]
     e = wire.from_json(up.payload)
     assert (e.origin, e.sender, e.text, e.sent_at) == ("alpha", "Bob", "hello", 1765000000)
@@ -131,7 +131,7 @@ def test_downlink_from_the_hub_is_transmitted():
 
     rig.run(scenario)
     s = rig.radio.sent[0]
-    assert (s.channel, s.text) == ("dusty", "[bravo] Bob: hi alpha")
+    assert (s.channel, s.text) == ("bdusty", "[bravo] Bob: hi alpha")
     assert rig.station.core.counters["transmitted"] == 1
 
 
@@ -143,7 +143,7 @@ def test_an_echo_of_our_own_send_is_not_sent_back_up():
         assert await until(lambda: r.station.core.drops_up["own_tx"] == 1)
 
     rig.run(scenario)
-    assert rig.seen.topics("dusty/v1/up/") == []
+    assert rig.seen.topics("bdusty/v1/up/") == []
 
 
 def test_notices_from_the_hub_are_counted():
@@ -162,7 +162,7 @@ def test_publish_while_disconnected_is_dropped_and_counted():
 
     async def scenario(r):
         r.broker.drop(r.bus)
-        await r.radio.hear("dusty", "Bob", "nobody hears this")
+        await r.radio.hear("bdusty", "Bob", "nobody hears this")
         assert await until(lambda: r.station.core.drops_up["not_connected"] == 1)
 
     rig.run(scenario)
@@ -227,15 +227,15 @@ def test_without_a_hub_publishes_are_only_logged(caplog):
         await station.stop()
         await task
 
-    with caplog.at_level("INFO", logger="dusty.station"):
+    with caplog.at_level("INFO", logger="bdusty.station"):
         asyncio.run(main())
-    assert "local only (no hub): dusty/v1/up/alpha/bridge/friends" in caplog.text
+    assert "local only (no hub): bdusty/v1/up/alpha/bridge/friends" in caplog.text
     assert "no hub configured: running local only" in caplog.text
     assert "connected to the hub" not in caplog.text
 
 
 def test_state_file_is_written_and_status_reads_it(tmp_path, capsys):
-    from dusty import cli
+    from bdusty import cli
 
     cfg_path = tmp_path / "station.toml"
     cfg = make_cfg(limits=FAST)

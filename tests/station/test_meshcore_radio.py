@@ -6,9 +6,9 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from dusty.radio import Radio
-from dusty.radio.base import ChannelInfo, ChannelMessage, TelemetryReading
-from dusty.radio.meshcore import RECONNECT_ATTEMPTS, MeshcoreRadio, RadioUnavailable
+from bdusty.radio import Radio
+from bdusty.radio.base import ChannelInfo, ChannelMessage, TelemetryReading
+from bdusty.radio.meshcore import RECONNECT_ATTEMPTS, MeshcoreRadio, RadioUnavailable
 from meshcore import EventType
 from meshcore.events import Event
 
@@ -74,7 +74,7 @@ class FakeMC:
 
     def __init__(self, slots=None, device_info=None, self_info=None):
         self.calls: list = []
-        self.slots = {0: "Public", 1: "", 2: "dusty", 3: "Family"} if slots is None else slots
+        self.slots = {0: "Public", 1: "", 2: "bdusty", 3: "Family"} if slots is None else slots
         self.device_info = {"fw ver": 9, "max_channels": 8, "ver": "v1.19.0", "fw_build": "x"} \
             if device_info is None else device_info
         self.self_info = dict(SELF_INFO) if self_info is None else self_info
@@ -137,12 +137,12 @@ def test_it_is_a_radio():
 
 def test_start_probes_every_slot_up_to_max_channels_and_keeps_named_ones():
     async def go():
-        radio, mc, _ = await started(FakeMC(slots={0: "Public", 1: "", 2: "dusty", 5: "#Family"},
+        radio, mc, _ = await started(FakeMC(slots={0: "Public", 1: "", 2: "bdusty", 5: "#Family"},
                                             device_info={"max_channels": 6, "ver": "v1.19.0"}))
         return radio, mc, await radio.channels(), await radio.info()
 
     radio, mc, chans, info = run(go())
-    assert chans == [ChannelInfo(0, "Public"), ChannelInfo(2, "dusty"), ChannelInfo(5, "#Family")]
+    assert chans == [ChannelInfo(0, "Public"), ChannelInfo(2, "bdusty"), ChannelInfo(5, "#Family")]
     assert [c[1] for c in mc.calls if c[0] == "get_channel"] == [0, 1, 2, 3, 4, 5]   # no stop at a gap
     assert info.name == "BaseStation" and (info.freq, info.bw, info.sf, info.cr) == (910.525, 62.5, 7, 5)
     assert info.firmware == "v1.19.0" and info.tx_power == 22
@@ -151,11 +151,11 @@ def test_start_probes_every_slot_up_to_max_channels_and_keeps_named_ones():
 
 def test_old_firmware_without_max_channels_probes_8_and_stops_at_the_first_error():
     async def go():
-        radio, mc, _ = await started(FakeMC(slots={0: "Public", 1: "dusty"}, device_info={}))
+        radio, mc, _ = await started(FakeMC(slots={0: "Public", 1: "bdusty"}, device_info={}))
         return mc, await radio.channels(), radio.max_channels
 
     mc, chans, maxch = run(go())
-    assert maxch == 8 and [c.name for c in chans] == ["Public", "dusty"]
+    assert maxch == 8 and [c.name for c in chans] == ["Public", "bdusty"]
     assert [c[1] for c in mc.calls if c[0] == "get_channel"] == [0, 1, 2]
 
 
@@ -171,7 +171,7 @@ def test_missing_self_info_triggers_an_appstart():
 def test_send_channel_maps_the_name_and_reads_the_sent_counter_around_it():
     async def go():
         radio, mc, _ = await started()
-        return mc, await radio.send_channel("DUSTY", "[bravo] Bob: hi")
+        return mc, await radio.send_channel("BDUSTY", "[bravo] Bob: hi")
 
     mc, res = run(go())
     assert (res.ok, res.reason, res.tx_count_before, res.tx_count_after) == (True, "", 10, 11)
@@ -184,16 +184,16 @@ def test_send_channel_maps_the_name_and_reads_the_sent_counter_around_it():
 def test_send_channel_refusals():
     async def go():
         radio, mc, _ = await started()
-        too_long = await radio.send_channel("dusty", "x" * 131)
+        too_long = await radio.send_channel("bdusty", "x" * 131)
         before = len([c for c in mc.calls if c[0] == "get_channel"])
         missing = await radio.send_channel("nope", "hi")
         reprobed = len([c for c in mc.calls if c[0] == "get_channel"]) > before
         mc.send_answer = Event(EventType.ERROR, {"reason": "ERR_CODE_BAD_STATE"})
-        err = await radio.send_channel("dusty", "hi")
+        err = await radio.send_channel("bdusty", "hi")
         mc.send_answer = Event(EventType.ERROR, {"reason": "timeout"})
-        tmo = await radio.send_channel("dusty", "hi")
+        tmo = await radio.send_channel("bdusty", "hi")
         await radio.stop()
-        stopped = await radio.send_channel("dusty", "hi")
+        stopped = await radio.send_channel("bdusty", "hi")
         return too_long, missing, reprobed, err, tmo, stopped, mc
 
     too_long, missing, reprobed, err, tmo, stopped, mc = run(go())
@@ -206,7 +206,7 @@ def test_send_channel_refusals():
 
 
 def test_send_before_start_is_not_started():
-    assert run(MeshcoreRadio(PORT, mc=FakeMC()).send_channel("dusty", "hi")).reason == "not_started"
+    assert run(MeshcoreRadio(PORT, mc=FakeMC()).send_channel("bdusty", "hi")).reason == "not_started"
 
 
 def test_channel_messages_become_channel_messages():
@@ -224,7 +224,7 @@ def test_channel_messages_become_channel_messages():
 
     events = run(go())
     assert events == [
-        ChannelMessage(2, "dusty", "Bob", "hello there", 1765000000, 3, 1765100000.5, 7.5, None),
+        ChannelMessage(2, "bdusty", "Bob", "hello there", 1765000000, 3, 1765100000.5, 7.5, None),
         ChannelMessage(0, "Public", "", "no prefix here", 0, None, 1765100000.5, None, None),
     ]                                                        # the direct message never arrives
 
@@ -232,14 +232,14 @@ def test_channel_messages_become_channel_messages():
 def test_message_on_an_unknown_slot_triggers_a_channel_reload():
     async def go():
         radio, mc, events = await started(FakeMC(slots={0: "Public"}, device_info={"max_channels": 2}))
-        mc.slots[1] = "dusty"
+        mc.slots[1] = "bdusty"
         await mc.emit(EventType.CHANNEL_MSG_RECV, {"channel_idx": 1, "path_len": 0, "text": "A: x",
                                                    "sender_timestamp": 1})
         await asyncio.sleep(0.01)
         return events, await radio.channels()
 
     events, chans = run(go())
-    assert events[0].channel_name == "" and [c.name for c in chans] == ["Public", "dusty"]
+    assert events[0].channel_name == "" and [c.name for c in chans] == ["Public", "bdusty"]
 
 
 def test_request_readings_logs_in_and_asks_for_telemetry():
@@ -282,12 +282,12 @@ def test_connected_follows_the_link():
 def test_reconnect_reloads_channels():
     async def go():
         radio, mc, _ = await started(FakeMC(slots={0: "Public"}, device_info={"max_channels": 2}))
-        mc.slots[1] = "dusty"
+        mc.slots[1] = "bdusty"
         await mc.emit(EventType.CONNECTED, {"connection_info": PORT, "reconnected": True})
         await asyncio.sleep(0.01)
         return await radio.channels()
 
-    assert [c.name for c in run(go())] == ["Public", "dusty"]
+    assert [c.name for c in run(go())] == ["Public", "bdusty"]
 
 
 def test_factory_gets_the_port_and_auto_reconnect():
@@ -372,7 +372,7 @@ def test_a_companion_that_stops_answering_counts_as_down():
 def test_bridge_ports_lower_rts_then_dtr_after_every_open(monkeypatch):
     """On a USB-UART bridge, DTR up with RTS down holds an ESP32's GPIO0 (the V3's PRG
     button) low. The connection lowers RTS first (DTR down with RTS up would be a reset)."""
-    import dusty.radio.meshcore as M
+    import bdusty.radio.meshcore as M
 
     order = []
 
@@ -390,7 +390,7 @@ def test_bridge_ports_lower_rts_then_dtr_after_every_open(monkeypatch):
 
 def test_request_readings_does_not_block_send_channel():
     async def go():
-        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        mc = FakeMC(slots={0: "Public", 1: "bdusty"}, device_info={"max_channels": 2})
         mc.contacts = {"GardenSensor": {"adv_name": "GardenSensor"}}
         gate = asyncio.Event()
         started_req = asyncio.Event()
@@ -404,7 +404,7 @@ def test_request_readings_does_not_block_send_channel():
         radio, _, _ = await started(mc)
         poll_task = asyncio.create_task(radio.request_readings("GardenSensor"))
         await asyncio.wait_for(started_req.wait(), 2)
-        res = await asyncio.wait_for(radio.send_channel("dusty", "hello"), 1)
+        res = await asyncio.wait_for(radio.send_channel("bdusty", "hello"), 1)
         assert res.ok
         gate.set()
         reading = await asyncio.wait_for(poll_task, 2)
@@ -416,7 +416,7 @@ def test_request_readings_does_not_block_send_channel():
 
 def test_probe_restart_calls_appstart_and_reconnect_resets_missed():
     async def go():
-        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        mc = FakeMC(slots={0: "Public", 1: "bdusty"}, device_info={"max_channels": 2})
         radio, _, _ = await started(mc)
         assert await radio.probe() is True
         mc.uptime = 5                               # restarted over open port
@@ -435,9 +435,9 @@ def test_probe_restart_calls_appstart_and_reconnect_resets_missed():
 
 def test_load_channels_preserves_existing_on_timeout():
     async def go():
-        mc = FakeMC(slots={0: "Public", 1: "dusty"}, device_info={"max_channels": 2})
+        mc = FakeMC(slots={0: "Public", 1: "bdusty"}, device_info={"max_channels": 2})
         radio, _, _ = await started(mc)
-        assert [c.name for c in await radio.channels()] == ["Public", "dusty"]
+        assert [c.name for c in await radio.channels()] == ["Public", "bdusty"]
         mc.slots = {}
 
         async def fail_get_channel(idx):
@@ -445,15 +445,15 @@ def test_load_channels_preserves_existing_on_timeout():
 
         mc.commands.get_channel = fail_get_channel
         await radio._load_channels()
-        assert [c.name for c in await radio.channels()] == ["Public", "dusty"]
+        assert [c.name for c in await radio.channels()] == ["Public", "bdusty"]
         await radio.stop()
 
     run(go())
 
 
 def test_start_refuses_protected_port(monkeypatch):
-    import dusty.radio.meshcore as M
-    from dusty.radiosetup import ports as P
+    import bdusty.radio.meshcore as M
+    from bdusty.radiosetup import ports as P
 
     monkeypatch.setattr(P, "protected_ports", lambda: [PORT])
     radio = M.MeshcoreRadio(PORT)

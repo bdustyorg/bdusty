@@ -37,29 +37,29 @@ Set the clock and change the admin password before it goes up (see
 
 ## More than one network
 
-A dusty *network* is one mesh with one base station. dusty v1 allows one station per
+A bdusty *network* is one mesh with one base station. bdusty v1 allows one station per
 network.
 
 - **Two meshes, two places, one person**: run a base station in each place, each with
   its own network name and join token, and put both on the same bridge.
 - **Two stations on one computer**: give each its own config directory
-  (`DUSTY_CONFIG_DIR=~/.config/dusty-cabin`) so each keeps its own `station.toml`
+  (`BDUSTY_CONFIG_DIR=~/.config/bdusty-cabin`) so each keeps its own `station.toml`
   and `secrets.env` (its own join token) and its own radio.
 - **Two stations in one mesh**: avoid it. See
   [Hub](hub.md#two-base-stations-in-one-mesh).
 
 ## Cameras
 
-`dusty add cam` installs the [`dusty-cam`](https://github.com/bdustyorg/dusty-cam)
-plugin (`dusty cam`) into this install; run it again after reinstalling dusty.
+`bdusty add cam` installs the [`bdusty-cam`](https://github.com/bdustyorg/bdusty-cam)
+plugin (`bdusty cam`) into this install; run it again after reinstalling bdusty.
 Camera report lines on the mesh are never bridged to other meshes; the station
 publishes them read-only.
 
 ## A simulated mesh against a hub
 
-`dusty sim up`, `dusty sim say` and `dusty sim down` run one simulated mesh, with
+`bdusty sim up`, `bdusty sim say` and `bdusty sim down` run one simulated mesh, with
 the real station code, against a real hub. They are for testing a hub; you need
-a join token for the simulated network. See `dusty sim up --help`.
+a join token for the simulated network. See `bdusty sim up --help`.
 
 ## Sensor telemetry
 
@@ -75,7 +75,7 @@ every_minutes = 30        # at least 5, to spare airtime
 password_env = ""         # the name of a secrets.env key holding the node's login, if it needs one
 ```
 
-If the node needs a login, put the password in `~/.config/dusty/secrets.env` under the
+If the node needs a login, put the password in `~/.config/bdusty/secrets.env` under the
 name you chose (for example `GARDEN_SENSOR_PASSWORD=...`) and set
 `password_env = "GARDEN_SENSOR_PASSWORD"`. Passwords never go in `station.toml`.
 Readings are never transmitted on other meshes.
@@ -108,7 +108,7 @@ Your mesh's messages still go up to the hub; nothing comes back down onto your a
 ## Custom radio presets
 
 Every radio in a mesh must use the same frequency, bandwidth, spreading factor and
-coding rate, or they can't hear each other. dusty's presets (`dusty radio config
+coding rate, or they can't hear each other. bdusty's presets (`bdusty radio config
 --preset ...`) set all four at once; `--preset us` is MeshCore's recommended
 US/Canada setting: 910.525 MHz, 62.5 kHz, spreading factor 7, coding rate 4/5.
 
@@ -123,11 +123,11 @@ same mesh. If you want a mesh of your own, you can choose other values:
 - **Frequency**: must be inside your country's licence-free band, and every radio in
   the mesh must match.
 
-`dusty radio config --preset` also takes the four values directly, for any radio,
+`bdusty radio config --preset` also takes the four values directly, for any radio,
 companion or repeater:
 
 ```sh
-dusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Repeater1 --preset 869.618,62.5,8,5
+bdusty radio config --port /dev/serial/by-id/usb-EXAMPLE-if00 --name Repeater1 --preset 869.618,62.5,8,5
 ```
 
 The order is frequency (MHz), bandwidth (kHz), spreading factor, coding rate (5 means
@@ -137,4 +137,4 @@ MeshCore app's radio settings on a companion.
 ## Many companions on one computer
 
 Each radio has its own `/dev/serial/by-id/` path, so several can be plugged in at
-once. `dusty doctor` lists them. Only one program can use a port at a time.
+once. `bdusty doctor` lists them. Only one program can use a port at a time.

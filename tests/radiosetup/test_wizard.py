@@ -1,12 +1,12 @@
 # owner: T5
-"""`dusty setup`: plan output, spec parsing, and the step runner with fakes."""
+"""`bdusty setup`: plan output, spec parsing, and the step runner with fakes."""
 
 from __future__ import annotations
 
 import pytest
-from dusty import cli
-from dusty.catalog import CatalogError, load_catalog
-from dusty.radiosetup import wizard as W
+from bdusty import cli
+from bdusty.catalog import CatalogError, load_catalog
+from bdusty.radiosetup import wizard as W
 
 CAT = load_catalog()
 PORT = "/dev/serial/by-id/usb-EXAMPLE-if00"
@@ -60,7 +60,7 @@ def _two_companions(**kw):
         cat=CAT, radios=[W.RadioSpec("heltec-v4", port=PORT),
                          W.RadioSpec("heltec-t114", port=PORT.replace("EXAMPLE", "EXAMPLE_2")),
                          W.RadioSpec("rak4631", "repeater", PORT.replace("EXAMPLE", "EXAMPLE_3"))],
-        network="alpha", token="", channel="dusty", preset="us", channel_secret="", **kw)
+        network="alpha", token="", channel="bdusty", preset="us", channel_secret="", **kw)
 
 
 def test_first_companion_creates_or_keeps_the_others_share():
@@ -109,7 +109,7 @@ def test_second_companion_waits_for_a_secret():
 
 def test_given_secret_goes_to_every_companion():
     steps = W.collect_and_build(cat=CAT, radios=[W.RadioSpec("heltec-v4"), W.RadioSpec("heltec-t114")],
-                                network="", token="", channel="dusty", preset="us",
+                                network="", token="", channel="bdusty", preset="us",
                                 channel_secret="ab" * 16)
     assert all("ab" * 16 in s.argv for s in steps if s.key == "config")
 
@@ -148,7 +148,7 @@ def test_runner_yes_routes_steps_and_reports_stubs():
     assert r.waited == [PORT]                    # waited for the board after flashing
     assert r.sub == []                           # guide skipped under --yes, T2 steps are stubs
     text = "\n".join(r.lines)
-    assert "Still to do:" in text and "dusty station init --network alpha" in text
+    assert "Still to do:" in text and "bdusty station init --network alpha" in text
     assert "does not have that command yet" in text
 
 
@@ -181,7 +181,7 @@ def test_missing_values_are_left_for_later():
     assert sum("skipped: needs" in s for s in r.lines) == 4
 
 
-def test_is_stub_on_this_dusty():
+def test_is_stub_on_this_bdusty():
     assert W.is_stub(["no-such-command"])
     assert not W.is_stub(["radio", "flash", "--board", "heltec-v4", "--role", "repeater"])
     assert not W.is_stub(["doctor"])
@@ -209,8 +209,8 @@ def test_default_names():
 def test_cli_plan_default(capsys):
     assert cli.main(["setup", "--plan"]) == 0
     out = capsys.readouterr().out
-    for cmd in ("dusty doctor", "dusty boards", "dusty radio flash", "dusty radio config",
-                "dusty station init", "dusty hub join", "dusty station run"):
+    for cmd in ("bdusty doctor", "bdusty boards", "bdusty radio flash", "bdusty radio config",
+                "bdusty station init", "bdusty hub join", "bdusty station run"):
         assert cmd in out
 
 
@@ -218,7 +218,7 @@ def test_cli_plan_with_radios(capsys):
     rc = cli.main(["setup", "--plan", "--radio", f"board=heltec-v4,port={PORT}", "--radio",
                    "rak4631,role=repeater", "--network", "alpha", "--token", "hub.example.org:alpha:s3cr3t"])
     out = capsys.readouterr().out
-    assert rc == 0 and "dusty guide rak4631" in out and "s3cr3t" not in out
+    assert rc == 0 and "bdusty guide rak4631" in out and "s3cr3t" not in out
     assert "--name Repeater1 --role repeater" in out
 
 
@@ -230,7 +230,7 @@ def test_cli_plan_rejects_bad_input(capsys):
 
 
 def test_cli_non_tty_without_yes_only_prints(monkeypatch, capsys):
-    from dusty.commands import setup
+    from bdusty.commands import setup
     monkeypatch.setattr(setup, "_interactive", lambda: False)    # even under `pytest -s`
     monkeypatch.setattr(W, "run_steps", lambda *a, **k: pytest.fail("ran steps"))
     assert cli.main(["setup"]) == 0
@@ -266,7 +266,7 @@ def test_runner_flash_needs_an_explicit_yes():
     assert not any(a[0:2] == ["radio", "flash"] for a in r.inproc)
     assert any("erases the radio" in q and "[y/N/q]" in q for q in prompts)
     text = "\n".join(r.lines)
-    assert "Still to do:" in text and "dusty radio flash" in text
+    assert "Still to do:" in text and "bdusty radio flash" in text
     assert "Skip it if the radio already runs MeshCore" in text
 
 
@@ -277,7 +277,7 @@ def test_companion_config_waits_for_the_first_start():
 
 
 def test_cli_ask_mode_runs_doctor_first_and_stops_on_fail(monkeypatch, capsys):
-    from dusty.commands import setup
+    from bdusty.commands import setup
     monkeypatch.setattr(setup, "_interactive", lambda: True)
     monkeypatch.setattr(W, "run_inprocess", lambda argv: 1 if argv == ["doctor"] else 0)
     monkeypatch.setattr("builtins.input", lambda *a: pytest.fail("asked a question"))
@@ -304,7 +304,7 @@ def test_nrf52_flash_does_not_warn_erase_and_repeater_config_waits():
 
 
 def test_read_channel_secret_uses_getpass_on_tty(monkeypatch):
-    from dusty.commands import radio as radio_cmd
+    from bdusty.commands import radio as radio_cmd
 
     secret = "0123456789abcdef" * 2
     monkeypatch.setattr("sys.stdin.isatty", lambda: True)
@@ -313,9 +313,9 @@ def test_read_channel_secret_uses_getpass_on_tty(monkeypatch):
 
 
 def test_configure_repeater_honors_wait(monkeypatch):
-    from dusty.radiosetup import configure as CFG
-    from dusty.radiosetup import console as K
-    from dusty.radiosetup.presets import get_preset
+    from bdusty.radiosetup import configure as CFG
+    from bdusty.radiosetup import console as K
+    from bdusty.radiosetup.presets import get_preset
 
     attempts = []
 

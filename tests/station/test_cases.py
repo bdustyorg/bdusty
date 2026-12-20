@@ -10,14 +10,14 @@ import asyncio
 import json
 
 import pytest
-from dusty import config, contracts_dir, wire
-from dusty.bus import InMemoryBroker
-from dusty.radio.fake import FakeRadio
-from dusty.station import MemoryStore, Station
+from bdusty import config, contracts_dir, wire
+from bdusty.bus import InMemoryBroker
+from bdusty.radio.fake import FakeRadio
+from bdusty.station import MemoryStore, Station
 from station.kit import DOWN, FAST, T0, Clock, drain, env, heard, make_cfg, make_core, transmits, until
 
 USERS = {"alpha": "pw-alpha", "relay": "pw-relay", "viewer": "pw-viewer"}
-SCRIPT = {"info": {"name": "BaseStation"}, "channels": ["Public", "dusty", "Family"]}
+SCRIPT = {"info": {"name": "BaseStation"}, "channels": ["Public", "bdusty", "Family"]}
 
 
 def broker():
@@ -39,7 +39,7 @@ def run_station(cfg, scenario, clock=None, radio=None):
     bus = b.client("alpha", "alpha", USERS["alpha"])
     hub = b.client("relay", "relay", USERS["relay"])
     inbox = Inbox()
-    hub.subscribe("dusty/v1/#", inbox)
+    hub.subscribe("bdusty/v1/#", inbox)
     assert hub.connect()
 
     async def main():
@@ -62,9 +62,9 @@ def test_case05_hand_typed_marker_is_not_sent_up():
     cfg = make_cfg(limits=FAST)
 
     async def scenario(station, radio, b, hub, inbox):
-        await radio.hear("dusty", "Ann", "[x] I typed this to look relayed")
-        await radio.hear("dusty", "Ann", "[bravo] Bob: so did I")
-        await radio.hear("dusty", "Ann", "a normal line")
+        await radio.hear("bdusty", "Ann", "[x] I typed this to look relayed")
+        await radio.hear("bdusty", "Ann", "[bravo] Bob: so did I")
+        await radio.hear("bdusty", "Ann", "a normal line")
         assert await until(lambda: station.core.counters["heard"] == 3)
 
     run_station(cfg, scenario)
@@ -82,9 +82,9 @@ def test_case05_station_level_publishes():
     seen = {}
 
     async def scenario(station, radio, b, hub, inbox):
-        await radio.hear("dusty", "Ann", "[x] not up")
-        await radio.hear("dusty", "Ann", "up")
-        assert await until(lambda: len(inbox.topics("dusty/v1/up/")) == 1)
+        await radio.hear("bdusty", "Ann", "[x] not up")
+        await radio.hear("bdusty", "Ann", "up")
+        assert await until(lambda: len(inbox.topics("bdusty/v1/up/")) == 1)
         seen["texts"] = [json.loads(m.payload)["text"] for m in inbox if "/up/" in m.topic]
         seen["marker"] = station.core.drops_up["marker"]
 
@@ -100,12 +100,12 @@ def test_case10_station_offline_for_ten_minutes_no_burst_on_reconnect():
     async def scenario(station, radio, b, hub, inbox):
         old = [env(text=f"while away {i}", heard_at=clock()) for i in range(5)]
         b.drop(station.bus)                                 # the station's Internet goes away
-        assert await until(lambda: json.loads(b.retained["dusty/v1/status/alpha"])["state"] == "offline")
+        assert await until(lambda: json.loads(b.retained["bdusty/v1/status/alpha"])["state"] == "offline")
         for e in old:                                       # the hub forwards while we are away
             hub.publish(DOWN, e.to_bytes(), qos=1)
         clock.advance(600)
         b.reconnect(station.bus)
-        assert await until(lambda: json.loads(b.retained["dusty/v1/status/alpha"])["state"] == "online")
+        assert await until(lambda: json.loads(b.retained["bdusty/v1/status/alpha"])["state"] == "online")
         for e in old:                                       # even a hub that replays them
             hub.publish(DOWN, e.to_bytes(), qos=1)
         assert await until(lambda: station.core.drops_down["stale"] == 5)
@@ -122,8 +122,8 @@ def test_case14_transmit_false_uplinks_flow_zero_transmissions():
     seen = {}
 
     async def scenario(station, radio, b, hub, inbox):
-        await radio.hear("dusty", "Bob", "hello from alpha")
-        assert await until(lambda: inbox.topics("dusty/v1/up/alpha/bridge/friends"))
+        await radio.hear("bdusty", "Bob", "hello from alpha")
+        assert await until(lambda: inbox.topics("bdusty/v1/up/alpha/bridge/friends"))
         hub.publish(DOWN, env().to_bytes(), qos=1)
         assert await until(lambda: station.core.drops_down["transmit_off"] == 1)
         await asyncio.sleep(0.1)
@@ -176,7 +176,7 @@ def test_case15_golden_on_air_vectors_through_the_station(clock):
         inp = c["input"]
         e = wire.Envelope.create(inp["origin"], "friends", inp["sender"], inp["text"],
                                  int(T0) - 100 + i, int(clock()), 0)
-        core.on_downlink("dusty/v1/down/zulu/bridge/friends", e.to_bytes())
+        core.on_downlink("bdusty/v1/down/zulu/bridge/friends", e.to_bytes())
         (tx,) = transmits([a for _, a in drain(core, clock, clock() + 10)])
         assert tx.text == c["expect"] and len(tx.text.encode()) == c["expect_bytes"], c["description"]
         ran += 1
@@ -212,8 +212,8 @@ def test_case16_public_bridge_without_allow_public_is_a_config_error():
 
 
 def test_case16_hub_join_refuses_public(tmp_path, capsys):
-    from dusty import cli
-    token = "dusty1:hub.example.org:alpha:" + "s" * 32
+    from bdusty import cli
+    token = "bdusty1:hub.example.org:alpha:" + "s" * 32
     path = tmp_path / "station.toml"
     assert cli.main(["hub", "join", token, "--channel", "Public", "--config", str(path)]) == 2
     assert "allow-public" in capsys.readouterr().err and not path.exists()

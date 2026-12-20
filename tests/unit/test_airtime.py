@@ -12,7 +12,7 @@ those two, is also worked by hand from the formula in the comments.
 from __future__ import annotations
 
 import pytest
-from dusty import airtime
+from bdusty import airtime
 
 
 def ms(**kw):
@@ -75,7 +75,7 @@ def test_group_text_packet_len():
 
 
 def test_on_air_budget_keeps_a_downlink_inside_one_meshcore_packet():
-    from dusty.wire import on_air_budget
+    from bdusty.wire import on_air_budget
     assert on_air_budget("BaseStation") == 130
     assert on_air_budget("N" * 28) == 130     # 160 - len("N"*28 + ": ")
     assert on_air_budget("N" * 29) == 129

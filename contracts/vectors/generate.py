@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Regenerate contracts/vectors/relay_*.json from the contract text, NOT from dusty's code.
+"""Regenerate contracts/vectors/relay_*.json from the contract text, NOT from bdusty's code.
 
-Stdlib only and deliberately independent of src/dusty: ids are computed
+Stdlib only and deliberately independent of src/bdusty: ids are computed
 straight from the formula in contracts/relay/topics.md, truncation by walking
-characters (dusty slices bytes), and several expectations are literals checked
-by hand. The tests replay the JSON files against dusty, so a bug would have to
+characters (bdusty slices bytes), and several expectations are literals checked
+by hand. The tests replay the JSON files against bdusty, so a bug would have to
 be made twice, in two different ways, to slip through.
 
     python3 contracts/vectors/generate.py          # rewrite the files
@@ -240,27 +240,27 @@ def relay_topics():
     return {
         "description": "topic builders, parser and MQTT wildcard matching",
         "build": [
-            {"kind": "status", "network": "alpha", "name": "", "topic": "dusty/v1/status/alpha"},
-            {"kind": "up_bridge", "network": "alpha", "name": "friends", "topic": "dusty/v1/up/alpha/bridge/friends"},
-            {"kind": "up_chan", "network": "alpha", "name": "#Garden Pi/2", "topic": "dusty/v1/up/alpha/chan/garden-pi-2"},
-            {"kind": "up_sensor", "network": "alpha", "name": "GardenSensor", "topic": "dusty/v1/up/alpha/sensor/gardensensor"},
-            {"kind": "down_bridge", "network": "bravo", "name": "friends", "topic": "dusty/v1/down/bravo/bridge/friends"},
-            {"kind": "notice", "network": "bravo", "name": "", "topic": "dusty/v1/notice/bravo"},
+            {"kind": "status", "network": "alpha", "name": "", "topic": "bdusty/v1/status/alpha"},
+            {"kind": "up_bridge", "network": "alpha", "name": "friends", "topic": "bdusty/v1/up/alpha/bridge/friends"},
+            {"kind": "up_chan", "network": "alpha", "name": "#Garden Pi/2", "topic": "bdusty/v1/up/alpha/chan/garden-pi-2"},
+            {"kind": "up_sensor", "network": "alpha", "name": "GardenSensor", "topic": "bdusty/v1/up/alpha/sensor/gardensensor"},
+            {"kind": "down_bridge", "network": "bravo", "name": "friends", "topic": "bdusty/v1/down/bravo/bridge/friends"},
+            {"kind": "notice", "network": "bravo", "name": "", "topic": "bdusty/v1/notice/bravo"},
         ],
         "bad_network_names": ["Alpha", "a/b", "+", "#", "", "a" * 33, "relay", "viewer", "recorder", "hub", "al pha", "ä"],
         "good_network_names": ["alpha", "a", "a" * 32, "net-1", "under_score", "0"],
-        "parse_invalid": ["dusty/v1/up/alpha/bridge/Friends", "dusty/v2/status/alpha",
-                          "dusty/v1/up/viewer/bridge/x", "dusty/v1/status/alpha/x", "dusty/v1/up/alpha",
-                          "lora/alpha/status", "dusty/v1/down/alpha/chan/x"],
+        "parse_invalid": ["bdusty/v1/up/alpha/bridge/Friends", "bdusty/v2/status/alpha",
+                          "bdusty/v1/up/viewer/bridge/x", "bdusty/v1/status/alpha/x", "bdusty/v1/up/alpha",
+                          "lora/alpha/status", "bdusty/v1/down/alpha/chan/x"],
         "matches": [
             {"pattern": "a/#", "topic": "a", "match": True},
             {"pattern": "a/#", "topic": "a/b/c", "match": True},
             {"pattern": "a/+", "topic": "a", "match": False},
             {"pattern": "+/b", "topic": "a/b", "match": True},
             {"pattern": "#", "topic": "$SYS/x", "match": False},
-            {"pattern": "dusty/v1/down/+/bridge/+", "topic": "dusty/v1/down/alpha/bridge/friends", "match": True},
-            {"pattern": "dusty/v1/up/#", "topic": "dusty/v1/upx/a", "match": False},
-            {"pattern": "dusty/v1/status/+", "topic": "dusty/v1/status/alpha/x", "match": False},
+            {"pattern": "bdusty/v1/down/+/bridge/+", "topic": "bdusty/v1/down/alpha/bridge/friends", "match": True},
+            {"pattern": "bdusty/v1/up/#", "topic": "bdusty/v1/upx/a", "match": False},
+            {"pattern": "bdusty/v1/status/+", "topic": "bdusty/v1/status/alpha/x", "match": False},
         ],
     }
 

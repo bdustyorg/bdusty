@@ -11,8 +11,8 @@ import time
 import uuid
 
 import pytest
-from dusty import contracts_dir
-from dusty.bus import InMemoryBroker, MqttBus
+from bdusty import contracts_dir
+from bdusty.bus import InMemoryBroker, MqttBus
 
 pytestmark = pytest.mark.integration
 
@@ -22,12 +22,12 @@ USERS = {"relay": "pw-r", "viewer": "pw-v", "alpha": "pw-a", "bravo": "pw-b", "o
          "recorder": "pw-rec"}
 PEOPLE = ["alpha", "viewer", "recorder", "relay"]
 TOPICS = [
-    "dusty/v1/up/alpha/bridge/friends", "dusty/v1/up/alpha/chan/family", "dusty/v1/up/bravo/bridge/friends",
-    "dusty/v1/up/viewer/bridge/x", "dusty/v1/up/relay/bridge/x", "dusty/v1/up/recorder/bridge/x",
-    "dusty/v1/up/alpha", "dusty/v1/status/recorder",
-    "dusty/v1/status/alpha", "dusty/v1/status/viewer", "dusty/v1/status/alpha/x",
-    "dusty/v1/down/alpha/bridge/friends", "dusty/v1/down/bravo/bridge/friends",
-    "dusty/v1/notice/alpha", "dusty/v1/notice/bravo", "other/topic",
+    "bdusty/v1/up/alpha/bridge/friends", "bdusty/v1/up/alpha/chan/family", "bdusty/v1/up/bravo/bridge/friends",
+    "bdusty/v1/up/viewer/bridge/x", "bdusty/v1/up/relay/bridge/x", "bdusty/v1/up/recorder/bridge/x",
+    "bdusty/v1/up/alpha", "bdusty/v1/status/recorder",
+    "bdusty/v1/status/alpha", "bdusty/v1/status/viewer", "bdusty/v1/status/alpha/x",
+    "bdusty/v1/down/alpha/bridge/friends", "bdusty/v1/down/bravo/bridge/friends",
+    "bdusty/v1/notice/alpha", "bdusty/v1/notice/bravo", "other/topic",
 ]
 SENTINEL = "sentinel/done"
 
@@ -119,18 +119,18 @@ def test_reads_match(real, memory):
 def test_rights_are_the_documented_ones(real):
     writes, reads = real
     assert {t for u, t in writes if u == "alpha"} == {
-        "dusty/v1/up/alpha/bridge/friends", "dusty/v1/up/alpha/chan/family", "dusty/v1/up/alpha",
-        "dusty/v1/status/alpha"}
+        "bdusty/v1/up/alpha/bridge/friends", "bdusty/v1/up/alpha/chan/family", "bdusty/v1/up/alpha",
+        "bdusty/v1/status/alpha"}
     assert {t for u, t in writes if u == "viewer"} == set()          # PLAN §5.3 case 13
     assert {t for u, t in writes if u == "recorder"} == set()
-    assert {t for u, t in writes if u == "relay"} == {t for t in TOPICS if t.startswith("dusty/v1/")}
-    assert {t for u, t, r in reads if u == "alpha"} == {"dusty/v1/down/alpha/bridge/friends",
-                                                       "dusty/v1/notice/alpha"}
+    assert {t for u, t in writes if u == "relay"} == {t for t in TOPICS if t.startswith("bdusty/v1/")}
+    assert {t for u, t, r in reads if u == "alpha"} == {"bdusty/v1/down/alpha/bridge/friends",
+                                                       "bdusty/v1/notice/alpha"}
     viewer_reads = {t for u, t, r in reads if u == "viewer"}
-    assert "dusty/v1/up/bravo/bridge/friends" in viewer_reads and "dusty/v1/status/alpha" in viewer_reads
-    assert not any(t.startswith(("dusty/v1/down/", "dusty/v1/notice/")) for t in viewer_reads)
+    assert "bdusty/v1/up/bravo/bridge/friends" in viewer_reads and "bdusty/v1/status/alpha" in viewer_reads
+    assert not any(t.startswith(("bdusty/v1/down/", "bdusty/v1/notice/")) for t in viewer_reads)
     recorder_reads = {t for u, t, r in reads if u == "recorder"}     # uplinks, nothing else
-    assert "dusty/v1/up/bravo/bridge/friends" in recorder_reads
-    assert all(t.startswith("dusty/v1/up/") for t in recorder_reads)
-    assert ("alpha", "dusty/v1/down/alpha/bridge/friends", True) in reads   # retained delivered
-    assert ("alpha", "dusty/v1/down/alpha/bridge/friends", False) in reads  # and live
+    assert "bdusty/v1/up/bravo/bridge/friends" in recorder_reads
+    assert all(t.startswith("bdusty/v1/up/") for t in recorder_reads)
+    assert ("alpha", "bdusty/v1/down/alpha/bridge/friends", True) in reads   # retained delivered
+    assert ("alpha", "bdusty/v1/down/alpha/bridge/friends", False) in reads  # and live

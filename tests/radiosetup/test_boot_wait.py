@@ -1,9 +1,9 @@
 """Boards behind a USB-UART bridge reboot when the port is opened (found on a Heltec V3
-with a CP2102, 2026-12-07): dusty must wait for the boot log before talking."""
+with a CP2102, 2026-12-07): bdusty must wait for the boot log before talking."""
 
 from __future__ import annotations
 
-from dusty.radiosetup import ports as P
+from bdusty.radiosetup import ports as P
 
 
 def test_bridge_chip_ports_get_a_boot_wait(world):
@@ -30,6 +30,6 @@ def test_unknown_port_uses_the_library_default(world):
 
 def test_env_override(world):
     port = world.add("usb-EXAMPLE_Silicon_Labs_CP2102_0005-if00-port0", "ttyUSB0", "10c4:ea60")
-    assert P.boot_wait_s(port, world.sys, env={"DUSTY_BOOT_WAIT": "0"}) == 0.0
-    assert P.boot_wait_s(port, world.sys, env={"DUSTY_BOOT_WAIT": "7.5"}) == 7.5
-    assert P.boot_wait_s(port, world.sys, env={"DUSTY_BOOT_WAIT": "junk"}) == P.BRIDGE_BOOT_WAIT_S
+    assert P.boot_wait_s(port, world.sys, env={"BDUSTY_BOOT_WAIT": "0"}) == 0.0
+    assert P.boot_wait_s(port, world.sys, env={"BDUSTY_BOOT_WAIT": "7.5"}) == 7.5
+    assert P.boot_wait_s(port, world.sys, env={"BDUSTY_BOOT_WAIT": "junk"}) == P.BRIDGE_BOOT_WAIT_S

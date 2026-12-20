@@ -8,11 +8,11 @@ from hashlib import sha256
 
 import meshcore
 import pytest
-from dusty import cli
-from dusty.radiosetup import companion as C
-from dusty.radiosetup import configure as CFG
-from dusty.radiosetup import console as K
-from dusty.radiosetup.presets import PRESETS, get_preset
+from bdusty import cli
+from bdusty.radiosetup import companion as C
+from bdusty.radiosetup import configure as CFG
+from bdusty.radiosetup import console as K
+from bdusty.radiosetup.presets import PRESETS, get_preset
 from meshcore.events import Event, EventType
 
 US = PRESETS["us"]
@@ -135,7 +135,7 @@ def test_configure_new_channel(fake_mc):
     assert ("set_radio", 910.525, 62.5, 7, 5) in mc.calls
     assert ("set_time", NOW) in mc.calls
     _, idx, chname, secret = mc.calls[-1]
-    assert idx == 1 and chname == "dusty" and len(secret) == 16
+    assert idx == 1 and chname == "bdusty" and len(secret) == 16
     assert res.new_secret == secret and res.channel_idx == 1 and not res.warnings
     assert res.secret == secret
     assert mc.channels[0][0] == "Public"          # slot 0 untouched
@@ -144,7 +144,7 @@ def test_configure_new_channel(fake_mc):
 def test_configure_keeps_existing_channel_secret(fake_mc):
     mc = FakeMeshCore("p")
     old = bytes(range(16))
-    mc.channels[3] = ("dusty", old)
+    mc.channels[3] = ("bdusty", old)
     res = run(C.configure(mc, name="B", preset=US, clock=lambda: NOW))
     assert not any(c[0] == "set_channel" for c in mc.calls)
     assert res.new_secret is None and res.channel_idx == 3 and mc.channels[3][1] == old
@@ -153,25 +153,25 @@ def test_configure_keeps_existing_channel_secret(fake_mc):
 
 def test_configure_joins_with_given_secret(fake_mc):
     mc = FakeMeshCore("p")
-    mc.channels[2] = ("dusty", bytes(16 * [1]))
+    mc.channels[2] = ("bdusty", bytes(16 * [1]))
     given = C.parse_channel_secret("00112233445566778899aabbccddeeff")
     res = run(C.configure(mc, name="B", preset=US, channel_secret=given, clock=lambda: NOW))
-    assert mc.channels[2] == ("dusty", given) and res.new_secret is None
+    assert mc.channels[2] == ("bdusty", given) and res.new_secret is None
     mc2 = FakeMeshCore("p")
     res = run(C.configure(mc2, name="B", preset=US, channel_secret=given, clock=lambda: NOW))
-    assert mc2.channels[1] == ("dusty", given) and res.new_secret is None
+    assert mc2.channels[1] == ("bdusty", given) and res.new_secret is None
 
 
 def test_hashtag_channel_is_not_our_private_channel(fake_mc):
     mc = FakeMeshCore("p")
-    mc.channels[1] = ("#dusty", bytes(16))
+    mc.channels[1] = ("#bdusty", bytes(16))
     run(C.configure(mc, name="B", preset=US, clock=lambda: NOW))
-    assert mc.channels[2][0] == "dusty"
+    assert mc.channels[2][0] == "bdusty"
 
 
 def test_channel_errors(fake_mc):
     mc = FakeMeshCore("p")
-    mc.channels = {0: ("dusty", bytes(16))}
+    mc.channels = {0: ("bdusty", bytes(16))}
     with pytest.raises(C.RadioError, match="slot 0"):
         run(C.configure(mc, name="B", preset=US, clock=lambda: NOW))
     full = FakeMeshCore("p")
@@ -209,7 +209,7 @@ def test_good_names():
         C.validate_name(good)
 
 
-@pytest.mark.parametrize("bad", ["#dusty", "Public", "public", "", "x" * 32])
+@pytest.mark.parametrize("bad", ["#bdusty", "Public", "public", "", "x" * 32])
 def test_bad_channel_names(bad):
     with pytest.raises(ValueError):
         C.validate_channel_name(bad)
@@ -223,16 +223,16 @@ def test_secret_format_and_share_url():
     for bad in ("abcd", "zz" * 16, s.hex() + "00"):
         with pytest.raises(ValueError):
             C.parse_channel_secret(bad)
-    url = C.share_url("dusty net", s)
-    assert url == f"meshcore://channel/add?name=dusty+net&secret={s.hex()}"
+    url = C.share_url("bdusty net", s)
+    assert url == f"meshcore://channel/add?name=bdusty+net&secret={s.hex()}"
 
 
 def test_read_info(fake_mc):
     mc = FakeMeshCore("p")
-    mc.channels[1] = ("dusty", bytes(16))
+    mc.channels[1] = ("bdusty", bytes(16))
     info = run(C.read_info(mc))
     assert info["kind"] == "companion" and info["firmware"] == "v1.19.0"
-    assert info["channels"] == [{"idx": 0, "name": "Public"}, {"idx": 1, "name": "dusty"}]
+    assert info["channels"] == [{"idx": 0, "name": "Public"}, {"idx": 1, "name": "bdusty"}]
     assert info["packets"]["sent"] == 3 and "secret" not in str(info["channels"])
 
 
@@ -302,16 +302,16 @@ def test_cli_config_companion(world, fake_mc, monkeypatch, capsys):
     assert rc == 0, out
     secret = fake_mc.instances[0].channels[1][1]
     assert out.count(secret.hex()) == 2          # hex line and share link, printed once each
-    assert "meshcore://channel/add?name=dusty&secret=" in out
+    assert "meshcore://channel/add?name=bdusty&secret=" in out
 
 
 def test_cli_config_refuses_protected_and_busy(world, fake_mc, monkeypatch, capsys):
     link = world.add(V4_NAME, "ttyACM0", "303a:1001")
     monkeypatch.setattr(CFG, "default_open_console", lambda p: pytest.fail("opened"))
-    monkeypatch.setenv("DUSTY_PROTECTED_PORTS", link)
+    monkeypatch.setenv("BDUSTY_PROTECTED_PORTS", link)
     assert cli.main(["radio", "config", "--port", link, "--name", "B"]) == 1
     assert cli.main(["radio", "info", "--port", link]) == 1
-    monkeypatch.delenv("DUSTY_PROTECTED_PORTS")
+    monkeypatch.delenv("BDUSTY_PROTECTED_PORTS")
     world.hold(link, pid=12, comm="python")
     assert cli.main(["radio", "config", "--port", link, "--name", "B"]) == 1
     assert "in use" in capsys.readouterr().err

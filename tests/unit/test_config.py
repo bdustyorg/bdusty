@@ -5,8 +5,8 @@ import stat
 from pathlib import Path
 
 import pytest
-from dusty import config
-from dusty.config import ConfigError
+from bdusty import config
+from bdusty.config import ConfigError
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "station.example.toml"
 
@@ -18,7 +18,7 @@ def cfg(text: str):
 def test_example_loads_and_round_trips():
     c = config.load(EXAMPLE)
     assert c.network == "alpha" and c.hub.host == "hub.example.org" and c.hub.transmit
-    assert c.bridges[0].name == "friends" and c.bridge_for_channel("DUSTY") == c.bridges[0]
+    assert c.bridges[0].name == "friends" and c.bridge_for_channel("BDUSTY") == c.bridges[0]
     assert c.view_for_channel("family").channel == "Family"
     assert c.limits.tx_per_hour == 12 and c.limits.airtime_pct == 1.0
     again = config.loads(config.to_toml(c))
@@ -45,9 +45,9 @@ def test_defaults_minimal():
     ('network = "alpha"\n[hub]\ntransport = "udp"', "transport"),
     ('network = "alpha"\n[hub]\nhost = "https://x"', "host"),
     ('network = "alpha"\n[hub]\npassword = "x"', "secrets never go"),
-    ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "dusty"\nsecret = "x"', "secrets never go"),
+    ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "bdusty"\nsecret = "x"', "secrets never go"),
     ('network = "alpha"\n[[bridge]]\nname = "f"', "missing 'channel'"),
-    ('network = "alpha"\n[[bridge]]\nname = "F"\nchannel = "dusty"', "bridge name"),
+    ('network = "alpha"\n[[bridge]]\nname = "F"\nchannel = "bdusty"', "bridge name"),
     ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "Public"', "allow_public"),
     ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "#public"', "allow_public"),
     ('network = "alpha"\n[[bridge]]\nname = "f"\nchannel = "a"\n[[bridge]]\nname = "f"\nchannel = "b"', "twice"),
@@ -82,16 +82,16 @@ def test_fake_path_is_relative_to_the_config_file(tmp_path):
 
 
 def test_missing_file_message(tmp_path):
-    with pytest.raises(ConfigError, match="dusty station init"):
+    with pytest.raises(ConfigError, match="bdusty station init"):
         config.load(tmp_path / "nope.toml")
 
 
 def test_paths_follow_env(isolated_dirs, monkeypatch, tmp_path):
     assert config.config_dir() == isolated_dirs
     assert config.station_config_path() == isolated_dirs / "station.toml"
-    monkeypatch.delenv("DUSTY_CONFIG_DIR")
+    monkeypatch.delenv("BDUSTY_CONFIG_DIR")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    assert config.config_dir() == tmp_path / "xdg" / "dusty"
+    assert config.config_dir() == tmp_path / "xdg" / "bdusty"
 
 
 def test_secrets_env_then_file(monkeypatch):
@@ -109,17 +109,17 @@ def test_secrets_env_then_file(monkeypatch):
 
 
 def test_join_token():
-    t = config.parse_join_token("dusty1:hub.example.org:alpha:" + "A" * 43)
+    t = config.parse_join_token("bdusty1:hub.example.org:alpha:" + "A" * 43)
     assert (t.host, t.port, t.network) == ("hub.example.org", None, "alpha")
-    t2 = config.parse_join_token("dusty1:127.0.0.1:18883:bravo:abc_DEF-1234567890")
-    assert t2.port == 18883 and str(t2) == "dusty1:127.0.0.1:18883:bravo:abc_DEF-1234567890"
+    t2 = config.parse_join_token("bdusty1:127.0.0.1:18883:bravo:abc_DEF-1234567890")
+    assert t2.port == 18883 and str(t2) == "bdusty1:127.0.0.1:18883:bravo:abc_DEF-1234567890"
     assert config.parse_join_token(str(t)) == t
 
 
-@pytest.mark.parametrize("bad", ["dusty2:h:alpha:" + "a" * 20, "dusty1:h:alpha", "dusty1:h:Alpha:" + "a" * 20,
-                                 "dusty1:h:alpha:short", "dusty1:h:99999:alpha:" + "a" * 20,
-                                 "dusty1:h/x:alpha:" + "a" * 20, "dusty1:h:viewer:" + "a" * 20,
-                                 "dusty1:h:alpha:" + "a" * 19 + "!"])
+@pytest.mark.parametrize("bad", ["bdusty2:h:alpha:" + "a" * 20, "bdusty1:h:alpha", "bdusty1:h:Alpha:" + "a" * 20,
+                                 "bdusty1:h:alpha:short", "bdusty1:h:99999:alpha:" + "a" * 20,
+                                 "bdusty1:h/x:alpha:" + "a" * 20, "bdusty1:h:viewer:" + "a" * 20,
+                                 "bdusty1:h:alpha:" + "a" * 19 + "!"])
 def test_bad_join_tokens_never_echo_the_secret(bad):
     with pytest.raises(ConfigError) as e:
         config.parse_join_token(bad)
@@ -132,15 +132,15 @@ def module_scoped_config_dir():
 
 
 def test_module_scoped_fixtures_are_isolated_too(module_scoped_config_dir):
-    real = Path.home() / ".config" / "dusty"
+    real = Path.home() / ".config" / "bdusty"
     assert module_scoped_config_dir != real and real not in module_scoped_config_dir.parents
-    assert os.environ.get("DUSTY_NO_PLUGINS") == "1"
+    assert os.environ.get("BDUSTY_NO_PLUGINS") == "1"
 
 
 def test_secrets_atomic_cr_rejection_and_quote_preservation(tmp_path):
     p = tmp_path / "cfg" / "secrets.env"
     with pytest.raises(ValueError, match="one line"):
-        config.write_secret("DUSTY_HUB_SECRET", "abc\rDEF=1", p)
+        config.write_secret("BDUSTY_HUB_SECRET", "abc\rDEF=1", p)
     config.write_secret("SENSOR_PW", 'my"pass', p)
     assert (p.stat().st_mode & 0o777) == 0o600
     assert (p.parent.stat().st_mode & 0o777) == 0o700
@@ -156,6 +156,6 @@ def test_config_and_token_reject_trailing_newline():
     with pytest.raises(config.ConfigError):
         config.from_dict({"network": "alpha\n"})
     with pytest.raises(config.ConfigError):
-        config.parse_join_token("dusty1:hub.example.org:alpha:" + "a" * 20 + "\n\x00")
+        config.parse_join_token("bdusty1:hub.example.org:alpha:" + "a" * 20 + "\n\x00")
     assert not config._TOKEN_HOST.match("hub.example.org\n")
     assert not config._TOKEN_SECRET.match("a" * 20 + "\n")

@@ -8,8 +8,8 @@ import tomllib
 
 import jsonschema
 import pytest
-from dusty import contracts_dir, wire
-from dusty.bus import Acl
+from bdusty import contracts_dir, wire
+from bdusty.bus import Acl
 
 C = contracts_dir()
 
@@ -57,16 +57,16 @@ def test_other_payload_schemas_match_the_code():
 
 def test_reference_acl_parses_and_gives_the_documented_rights():
     acl = Acl.load(C / "relay" / "acl")
-    assert acl.allows("alpha", "alpha", "dusty/v1/up/alpha/bridge/friends", "write")
-    assert not acl.allows("alpha", "alpha", "dusty/v1/up/bravo/bridge/friends", "write")
-    assert acl.allows("alpha", "alpha", "dusty/v1/down/alpha/bridge/friends", "read")
-    assert not acl.allows("viewer", "viewer", "dusty/v1/up/viewer/bridge/x", "write")
-    assert acl.allows("viewer", "viewer", "dusty/v1/up/alpha/bridge/friends", "read")
-    assert acl.allows("relay", "relay", "dusty/v1/down/bravo/bridge/friends", "write")
-    assert acl.allows("recorder", "recorder", "dusty/v1/up/alpha/sensor/garden", "read")
-    assert not acl.allows("recorder", "recorder", "dusty/v1/status/alpha", "read")
+    assert acl.allows("alpha", "alpha", "bdusty/v1/up/alpha/bridge/friends", "write")
+    assert not acl.allows("alpha", "alpha", "bdusty/v1/up/bravo/bridge/friends", "write")
+    assert acl.allows("alpha", "alpha", "bdusty/v1/down/alpha/bridge/friends", "read")
+    assert not acl.allows("viewer", "viewer", "bdusty/v1/up/viewer/bridge/x", "write")
+    assert acl.allows("viewer", "viewer", "bdusty/v1/up/alpha/bridge/friends", "read")
+    assert acl.allows("relay", "relay", "bdusty/v1/down/bravo/bridge/friends", "write")
+    assert acl.allows("recorder", "recorder", "bdusty/v1/up/alpha/sensor/garden", "read")
+    assert not acl.allows("recorder", "recorder", "bdusty/v1/status/alpha", "read")
     for t in ("up/recorder/bridge/x", "status/recorder", "up/alpha/bridge/friends"):
-        assert not acl.allows("recorder", "recorder", f"dusty/v1/{t}", "write")
+        assert not acl.allows("recorder", "recorder", f"bdusty/v1/{t}", "write")
 
 
 def test_lines_toml_patterns_compile_and_match_their_examples():

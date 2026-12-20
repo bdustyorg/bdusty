@@ -1,8 +1,8 @@
 # Hardware
 
-A first dusty setup needs two radios, one antenna each, and a computer that stays on.
+A first bdusty setup needs two radios, one antenna each, and a computer that stays on.
 A repeater is optional. This page says what to buy and why. The
-[board list](boards/index.md) has a page for each supported board, and `dusty boards`
+[board list](boards/index.md) has a page for each supported board, and `bdusty boards`
 prints the same list in the terminal.
 
 ## A minimal setup
@@ -12,11 +12,11 @@ prints the same list in the terminal.
 | Base station radio | [Heltec WiFi LoRa 32 V4](boards/heltec-v4.md) | `companion-usb` | Plugs into the base station computer over USB and stays there. |
 | Handheld | [Heltec T114](boards/heltec-t114.md) (or a second V4) | `companion-ble` | Pairs with the MeshCore phone app over Bluetooth. This is where you read and type. |
 | Repeater (optional) | [RAK4631](boards/rak4631.md) (or a T114) | `repeater` | Placed high up, it extends the mesh's range. nRF52 boards use little power, so they suit batteries and solar. |
-| Base station computer | Raspberry Pi 3, 4, 5 or Zero 2 W with the 64-bit OS, or any always-on Linux PC | | Runs `dusty station`. See [Base station](base-station.md). |
+| Base station computer | Raspberry Pi 3, 4, 5 or Zero 2 W with the 64-bit OS, or any always-on Linux PC | | Runs `bdusty station`. See [Base station](base-station.md). |
 
-These are the boards the dusty maintainers own and use. Every other board in the
+These are the boards the bdusty maintainers own and use. Every other board in the
 catalog is flashed and configured the same way, and its page notes what differs. A
-board's page says "tested through dusty: yes" once someone has run it through dusty's
+board's page says "tested through bdusty: yes" once someone has run it through bdusty's
 own flashing and setup.
 
 The Heltec V4 comes in two chip revisions (R2 and R8) that take different firmware.
@@ -24,7 +24,7 @@ The [V4 page](boards/heltec-v4.md) shows how to tell them apart.
 
 ## Why two (or three) radios
 
-- **The base radio is used by the base station only.** While `dusty station` runs,
+- **The base radio is used by the base station only.** While `bdusty station` runs,
   it owns the USB port, so you can't also pair your phone with that radio. Your
   phone needs a radio of its own: the handheld.
 - **A handheld is how people use the mesh.** You type in the MeshCore app on your
@@ -36,7 +36,7 @@ The [V4 page](boards/heltec-v4.md) shows how to tell them apart.
 ## What to check when you buy
 
 - **The radio band must be legal where you live.** In the US and Canada that is
-  902–928 MHz, sold as "915 MHz" (dusty's `us` preset uses 910.525 MHz). Europe uses
+  902–928 MHz, sold as "915 MHz" (bdusty's `us` preset uses 910.525 MHz). Europe uses
   863–870 MHz ("868 MHz"). Many boards come in both versions; buy the right one, and
   an antenna for the same band.
 - **Never power up a LoRa radio without its antenna attached.** Transmitting into
@@ -67,9 +67,9 @@ Write down what you bought and how you set it up on the
 
 ## Firmware
 
-Every radio runs stock MeshCore firmware. dusty pins one MeshCore release for each
+Every radio runs stock MeshCore firmware. bdusty pins one MeshCore release for each
 board and role, downloads the image from MeshCore's GitHub releases, checks its
-sha256 checksum, and caches it in `~/.cache/dusty/firmware/`. You can also flash in
+sha256 checksum, and caches it in `~/.cache/bdusty/firmware/`. You can also flash in
 a browser with MeshCore's official web flasher; each board page describes both ways.
 
 The roles you will see:

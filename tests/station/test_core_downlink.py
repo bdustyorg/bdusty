@@ -6,10 +6,10 @@ import dataclasses
 import json
 
 import pytest
-from dusty import wire
-from dusty.radio.base import SendResult
-from dusty.station import MemoryStore, Transmit, same_on_air
-from dusty.station.core import SLOT_MARGIN_S, transmit_slot
+from bdusty import wire
+from bdusty.radio.base import SendResult
+from bdusty.station import MemoryStore, Transmit, same_on_air
+from bdusty.station.core import SLOT_MARGIN_S, transmit_slot
 from station.kit import DOWN, INFO, NOTICE, T0, drain, env, heard, make_cfg, make_core, transmits
 
 
@@ -28,7 +28,7 @@ def test_downlink_waits_two_to_three_seconds_then_transmits_the_on_air_line(cloc
     clock.t = wake
     (tx,) = transmits(core.tick())
     assert isinstance(tx, Transmit)
-    assert (tx.channel, tx.text, tx.bridge, tx.origin) == ("dusty", "[bravo] Bob: at the trailhead",
+    assert (tx.channel, tx.text, tx.bridge, tx.origin) == ("bdusty", "[bravo] Bob: at the trailhead",
                                                             "friends", "bravo")
     assert tx.not_before == wake and tx.airtime_s > 0
 
@@ -66,7 +66,7 @@ def test_queued_is_a_read_only_view_of_the_queue(clock):
     e = env()
     core.on_downlink(DOWN, e.to_bytes())
     (q,) = core.queued()
-    assert (q.id, q.ckey, q.bridge, q.channel, q.line) == (e.id, e.ckey, "friends", "dusty",
+    assert (q.id, q.ckey, q.bridge, q.channel, q.line) == (e.id, e.ckey, "friends", "bdusty",
                                                             "[bravo] Bob: at the trailhead")
     assert q.received_at == T0 and q.expires_at == T0 + 120 and q.envelope == e
     with pytest.raises(dataclasses.FrozenInstanceError):
@@ -83,7 +83,7 @@ def test_on_drop_names_the_message_for_every_drop(clock):
     core.on_downlink(DOWN, b"not json")
     core.on_heard(heard(text="[bravo] Bob: relayed"))
     core.on_publish_failed(core.on_heard(heard(text="lost on the way"))[0])
-    tx = Transmit("dusty", "[bravo] Bob: x", T0, id="i1", ckey="c1", bridge="friends", origin="bravo")
+    tx = Transmit("bdusty", "[bravo] Bob: x", T0, id="i1", ckey="c1", bridge="friends", origin="bravo")
     core.on_sent(tx, SendResult(False, "radio_error"))
     got = [(d.direction, d.reason, d.id, d.text) for d in seen]
     assert got == [("down", "stale", stale.id, "old news"), ("down", "invalid", "", ""),
@@ -231,14 +231,14 @@ def test_queue_holds_ten_and_drops_the_oldest(clock):
 
 def test_unknown_bridge_invalid_payload_and_own_origin(clock):
     core = make_core(clock)
-    core.on_downlink("dusty/v1/down/alpha/bridge/other", env(bridge="other").to_bytes())
+    core.on_downlink("bdusty/v1/down/alpha/bridge/other", env(bridge="other").to_bytes())
     core.on_downlink(DOWN, b"not json")
     core.on_downlink(DOWN, env(bridge="other").to_bytes())             # payload bridge != topic
     bad = json.loads(env().to_bytes())
     bad["origin"] = "charlie"                                           # forged: id no longer matches
     core.on_downlink(DOWN, json.dumps(bad))
     core.on_downlink(DOWN, env(origin="alpha").to_bytes())
-    core.on_downlink("dusty/v1/down/bravo/bridge/friends", env().to_bytes())
+    core.on_downlink("bdusty/v1/down/bravo/bridge/friends", env().to_bytes())
     assert dict(core.drops_down) == {"unknown_bridge": 1, "invalid": 4, "own_origin": 1}
     assert core.queue_length == 0
 
@@ -295,17 +295,17 @@ def test_notices_are_counted_by_kind(clock):
 def test_status_publishes_are_retained_qos1_with_radio_state(clock):
     core = make_core(clock)
     (p,) = core.on_connected()
-    assert (p.topic, p.retain, p.qos) == ("dusty/v1/status/alpha", True, 1)
+    assert (p.topic, p.retain, p.qos) == ("bdusty/v1/status/alpha", True, 1)
     assert json.loads(p.payload) == {"state": "online", "at": int(T0), "radio": "up", "v": 1}
     (off,) = core.shutdown()
     assert json.loads(off.payload)["state"] == "offline"
     topic, will = core.will()
-    assert topic == "dusty/v1/status/alpha" and json.loads(will) == {"state": "offline", "at": 0,
+    assert topic == "bdusty/v1/status/alpha" and json.loads(will) == {"state": "offline", "at": 0,
                                                                     "radio": "unknown", "v": 1}
 
 
 def test_core_without_radio_info_reports_radio_unknown_then_up(clock):
-    from dusty.station import StationCore
+    from bdusty.station import StationCore
     core = StationCore(make_cfg(), None, clock)
     assert json.loads(core.on_connected()[0].payload)["radio"] == "unknown"
     core.on_downlink(DOWN, env().to_bytes())

@@ -1,16 +1,16 @@
 from __future__ import annotations
 
 import pytest
-from dusty import topics
+from bdusty import topics
 
 
 def test_station_subscriptions_and_publish_rights():
-    assert topics.station_subscriptions("alpha") == ["dusty/v1/down/alpha/bridge/+", "dusty/v1/notice/alpha"]
-    assert topics.station_may_publish("alpha", "dusty/v1/up/alpha/bridge/friends")
-    assert topics.station_may_publish("alpha", "dusty/v1/status/alpha")
-    assert not topics.station_may_publish("alpha", "dusty/v1/up/bravo/bridge/friends")
-    assert not topics.station_may_publish("alpha", "dusty/v1/down/alpha/bridge/friends")
-    assert not topics.station_may_publish("alpha", "dusty/v1/up/alpha/#")
+    assert topics.station_subscriptions("alpha") == ["bdusty/v1/down/alpha/bridge/+", "bdusty/v1/notice/alpha"]
+    assert topics.station_may_publish("alpha", "bdusty/v1/up/alpha/bridge/friends")
+    assert topics.station_may_publish("alpha", "bdusty/v1/status/alpha")
+    assert not topics.station_may_publish("alpha", "bdusty/v1/up/bravo/bridge/friends")
+    assert not topics.station_may_publish("alpha", "bdusty/v1/down/alpha/bridge/friends")
+    assert not topics.station_may_publish("alpha", "bdusty/v1/up/alpha/#")
 
 
 def test_slug():
@@ -39,9 +39,9 @@ def test_trailing_newline_rejected():
         with pytest.raises(topics.TopicError):
             topics.check_network_name(bad)
     for bad_topic in (
-        "dusty/v1/status/alpha\n",
-        "dusty/v1/up/alpha/bridge/friends\n",
-        "dusty/v1/notice/alpha\n",
+        "bdusty/v1/status/alpha\n",
+        "bdusty/v1/up/alpha/bridge/friends\n",
+        "bdusty/v1/notice/alpha\n",
     ):
         with pytest.raises(topics.TopicError):
             topics.parse(bad_topic)

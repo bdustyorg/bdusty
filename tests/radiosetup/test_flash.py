@@ -1,6 +1,6 @@
 # owner: T5
 """Flash command construction for every board and role, firmware verification, and the
-`dusty radio flash` refusals. No command is ever really run."""
+`bdusty radio flash` refusals. No command is ever really run."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from dusty import cli
-from dusty.catalog import CatalogError, KINDS_BY_METHOD, load_catalog, load_lock
-from dusty.radiosetup import firmware, flash
+from bdusty import cli
+from bdusty.catalog import CatalogError, KINDS_BY_METHOD, load_catalog, load_lock
+from bdusty.radiosetup import firmware, flash
 
 CAT = load_catalog()
 LOCK = load_lock()
@@ -189,7 +189,7 @@ def test_cli_dry_run_missing_port(world, no_download, no_run, capsys):
 
 def test_cli_refuses_protected(world, no_download, no_run, monkeypatch, capsys):
     link = world.add(V4_NAME, "ttyACM0", "303a:1001")
-    monkeypatch.setenv("DUSTY_PROTECTED_PORTS", link)
+    monkeypatch.setenv("BDUSTY_PROTECTED_PORTS", link)
     rc = cli.main(["radio", "flash", "--board", "heltec-v4", "--role", "repeater", "--port", link,
                    "--yes", "--force"])
     assert rc == 1 and "protected" in capsys.readouterr().err
@@ -229,7 +229,7 @@ def test_cli_without_yes_downloads_but_runs_nothing(world, no_run, monkeypatch, 
 def test_cli_yes_runs_the_commands(world, monkeypatch, capsys):
     link = world.add(V4_NAME, "ttyACM0", "303a:1001")
     monkeypatch.setattr(firmware, "ensure", lambda f, **k: firmware.cached_path(f))
-    from dusty.radiosetup import doctor
+    from bdusty.radiosetup import doctor
     monkeypatch.setattr(doctor, "service_active", lambda name, **k: False)
     ran = []
     monkeypatch.setattr(subprocess, "run",
@@ -253,7 +253,7 @@ def test_cli_dry_run_without_port_shows_placeholder(no_download, capsys):
 
 
 def test_firmware_rejects_traversal_asset_and_non_https(tmp_path):
-    from dusty.catalog import FirmwareFile
+    from bdusty.catalog import FirmwareFile
 
     bad = FirmwareFile("1.19.0", "heltec-v4", "repeater", "merged-bin", "t",
                        "../evil.bin", "https://github.com/meshcore-dev/MeshCore/releases/download/t/evil.bin",

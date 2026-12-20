@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from dusty import topics, wire
-from dusty.sim import DEFAULT_SUBSCRIPTIONS, Forward, LoopbackForwarder, SimWorld
-from dusty.sim import timeline as tl
+from bdusty import topics, wire
+from bdusty.sim import DEFAULT_SUBSCRIPTIONS, Forward, LoopbackForwarder, SimWorld
+from bdusty.sim import timeline as tl
 from sim.kit import tx_texts, world_with
 
 
@@ -13,7 +13,7 @@ def busy_world(seed):
     world = world_with(("alpha", "bravo", "charlie"), seed=seed,
                        mesh_kw={"loss": 0.3, "repeaters": 2})
     for i, user in enumerate(["Ann", "Bob", "Eve", "Cat", "Dee", "Fay"] * 3):
-        world.at(15 * i, lambda u=world.user(user), i=i: u.say("dusty", f"message {i}"))
+        world.at(15 * i, lambda u=world.user(user), i=i: u.say("bdusty", f"message {i}"))
     world.at(100, lambda: world.user("Ann").dm("Cat", "direct"))
     return world.run_for(900)
 
@@ -31,7 +31,7 @@ def test_different_seed_different_timeline():
 
 
 def test_demo_is_deterministic():
-    from dusty.sim import demo
+    from bdusty.sim import demo
 
     one, two = [], []
     assert demo.run(1, out=one.append) == 0
@@ -43,32 +43,32 @@ def test_stations_stay_inside_their_topics_under_the_reference_acl():
     world = world_with().start()
     alpha = world.station("alpha").bus
     env = wire.Envelope.create("alpha", "friends", "Ann", "hi", int(world.clock()), int(world.clock()))
-    for topic in ("dusty/v1/up/bravo/bridge/friends",       # another network's uplink
-                  "dusty/v1/down/bravo/bridge/friends",     # a downlink (hub only)
-                  "dusty/v1/notice/bravo",
-                  "dusty/v1/status/bravo"):
+    for topic in ("bdusty/v1/up/bravo/bridge/friends",       # another network's uplink
+                  "bdusty/v1/down/bravo/bridge/friends",     # a downlink (hub only)
+                  "bdusty/v1/notice/bravo",
+                  "bdusty/v1/status/bravo"):
         alpha.publish(topic, env.to_bytes())
     world.run_for(60)
     assert len(world.broker.denied) == 4
     assert world.station("bravo").core.counters["downlinks"] == 0
     assert tx_texts(world) == []
-    assert world.broker.acl.allows("relay", "relay", "dusty/v1/down/bravo/bridge/friends", "write")
-    assert not world.broker.acl.allows("viewer", "viewer", "dusty/v1/up/viewer/x", "write")
+    assert world.broker.acl.allows("relay", "relay", "bdusty/v1/down/bravo/bridge/friends", "write")
+    assert not world.broker.acl.allows("viewer", "viewer", "bdusty/v1/up/viewer/x", "write")
 
 
 def test_loopback_forwarder_overwrites_origin_and_fans_out_to_other_members_only():
     fw = LoopbackForwarder({"friends": ["alpha", "bravo", "charlie"], "other": ["delta"]})
     env = wire.Envelope.create("zulu", "friends", "Ann", "hi", 1765100000, 1765100001)
-    out = fw.on_message("dusty/v1/up/alpha/bridge/friends", env.to_bytes())
-    assert [f.topic for f in out] == ["dusty/v1/down/bravo/bridge/friends",
-                                      "dusty/v1/down/charlie/bridge/friends"]
+    out = fw.on_message("bdusty/v1/up/alpha/bridge/friends", env.to_bytes())
+    assert [f.topic for f in out] == ["bdusty/v1/down/bravo/bridge/friends",
+                                      "bdusty/v1/down/charlie/bridge/friends"]
     got = wire.from_json(out[0].payload, verify_ids=False)
     assert got.origin == "alpha" and got.id == env.id          # origin from the topic, id untouched
     assert all(f.qos == 1 and not f.retain for f in out)
-    assert fw.on_message("dusty/v1/up/delta/bridge/other", env.to_bytes()) == []      # nobody else
-    assert fw.on_message("dusty/v1/status/alpha", b'{"state":"online"}') == []
-    assert fw.on_message("dusty/v1/up/alpha/bridge/friends", b"not json") == []
-    assert fw.on_message("dusty/v1/up/alpha/chan/family", env.to_bytes()) == []
+    assert fw.on_message("bdusty/v1/up/delta/bridge/other", env.to_bytes()) == []      # nobody else
+    assert fw.on_message("bdusty/v1/status/alpha", b'{"state":"online"}') == []
+    assert fw.on_message("bdusty/v1/up/alpha/bridge/friends", b"not json") == []
+    assert fw.on_message("bdusty/v1/up/alpha/chan/family", env.to_bytes()) == []
     assert fw.counters == {"forwarded": 1, "no_recipients": 1, "ignored": 2, "invalid": 1}
     assert fw.tick() == []
 
@@ -108,12 +108,12 @@ class RecordingForwarder:
 
 def test_forwarder_seam_takes_any_hub_core_with_on_message_and_tick():
     world = world_with(forwarder=RecordingForwarder)
-    world.at(0, lambda: world.user("Ann").say("dusty", "through the seam"))
-    world.at(30, lambda: world.user("Bob").say("dusty", "blocked by policy"))
+    world.at(0, lambda: world.user("Ann").say("bdusty", "through the seam"))
+    world.at(30, lambda: world.user("Bob").say("bdusty", "blocked by policy"))
     world.run_for(300)
     fw = world.forwarder
     assert DEFAULT_SUBSCRIPTIONS == (topics.ALL_UP_BRIDGE, topics.ALL_STATUS)
-    assert ("dusty/v1/status/alpha", False) in fw.seen                # status reached it
+    assert ("bdusty/v1/status/alpha", False) in fw.seen                # status reached it
     assert tx_texts(world) == ["[alpha] Ann: through the seam"]
     assert fw.ticks == [100.0]                                         # ticked at next_wakeup()
     assert world.station("bravo").core.notices["rejected"] == 1        # its notice reached bravo

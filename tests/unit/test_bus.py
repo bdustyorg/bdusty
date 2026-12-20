@@ -5,8 +5,8 @@ from __future__ import annotations
 import threading
 
 import pytest
-from dusty import contracts_dir
-from dusty.bus import Acl, AclError, Bus, BusMessage, InMemoryBroker, MqttBus
+from bdusty import contracts_dir
+from bdusty.bus import Acl, AclError, Bus, BusMessage, InMemoryBroker, MqttBus
 
 
 class Inbox(list):
@@ -27,13 +27,13 @@ def test_wildcards_and_payload_types():
     b = InMemoryBroker()
     pub, sub = b.client("pub"), b.client("sub")
     inbox = Inbox()
-    sub.subscribe("dusty/v1/up/+/bridge/#", inbox)
+    sub.subscribe("bdusty/v1/up/+/bridge/#", inbox)
     assert pub.connect() and sub.connect()
-    pub.publish("dusty/v1/up/alpha/bridge/friends", "text")
-    pub.publish("dusty/v1/up/alpha/chan/x", b"no")
-    pub.publish("dusty/v1/up/bravo/bridge/friends", b"\x00bytes")
-    assert inbox == [BusMessage("dusty/v1/up/alpha/bridge/friends", b"text", False),
-                     BusMessage("dusty/v1/up/bravo/bridge/friends", b"\x00bytes", False)]
+    pub.publish("bdusty/v1/up/alpha/bridge/friends", "text")
+    pub.publish("bdusty/v1/up/alpha/chan/x", b"no")
+    pub.publish("bdusty/v1/up/bravo/bridge/friends", b"\x00bytes")
+    assert inbox == [BusMessage("bdusty/v1/up/alpha/bridge/friends", b"text", False),
+                     BusMessage("bdusty/v1/up/bravo/bridge/friends", b"\x00bytes", False)]
     with pytest.raises(ValueError):
         pub.publish("a/#", b"x")
     with pytest.raises(ValueError):
@@ -44,16 +44,16 @@ def test_retained_delivered_on_subscribe_and_on_reconnect_and_cleared_by_empty_p
     b = InMemoryBroker()
     pub = b.client("pub")
     pub.connect()
-    pub.publish("dusty/v1/status/alpha", b"online", retain=True)
+    pub.publish("bdusty/v1/status/alpha", b"online", retain=True)
     late = b.client("late")
     inbox = Inbox()
     late.connect()
-    late.subscribe("dusty/v1/status/+", inbox)
-    assert inbox == [BusMessage("dusty/v1/status/alpha", b"online", True)]
+    late.subscribe("bdusty/v1/status/+", inbox)
+    assert inbox == [BusMessage("bdusty/v1/status/alpha", b"online", True)]
     b.drop(late)
     b.reconnect(late)
-    assert inbox[-1] == BusMessage("dusty/v1/status/alpha", b"online", True) and len(inbox) == 2
-    pub.publish("dusty/v1/status/alpha", b"", retain=True)
+    assert inbox[-1] == BusMessage("bdusty/v1/status/alpha", b"online", True) and len(inbox) == 2
+    pub.publish("bdusty/v1/status/alpha", b"", retain=True)
     assert b.retained == {}
 
 
@@ -61,17 +61,17 @@ def test_last_will_fires_on_drop_not_on_close():
     b = InMemoryBroker()
     watcher, st = b.client("w"), b.client("alpha")
     inbox = Inbox()
-    watcher.subscribe("dusty/v1/status/#", inbox)
+    watcher.subscribe("bdusty/v1/status/#", inbox)
     watcher.connect()
-    st.set_will("dusty/v1/status/alpha", b"offline")
+    st.set_will("bdusty/v1/status/alpha", b"offline")
     st.connect()
     st.close()
     assert inbox == []
     st.connect()
     b.drop(st)
-    assert inbox == [BusMessage("dusty/v1/status/alpha", b"offline", False)]
-    assert b.retained == {"dusty/v1/status/alpha": b"offline"}
-    assert not st.is_connected() and st.publish("dusty/v1/status/alpha", b"x") is False
+    assert inbox == [BusMessage("bdusty/v1/status/alpha", b"offline", False)]
+    assert b.retained == {"bdusty/v1/status/alpha": b"offline"}
+    assert not st.is_connected() and st.publish("bdusty/v1/status/alpha", b"x") is False
 
 
 def test_fifo_delivery_without_recursion():
@@ -121,12 +121,12 @@ def test_on_connect_listener_runs_after_every_connect():
 def test_broker_restart_reconnects_clients_and_loses_retained():
     b = InMemoryBroker()
     st, w = b.client("alpha"), b.client("w")
-    st.set_will("dusty/v1/status/alpha", b"offline")
+    st.set_will("bdusty/v1/status/alpha", b"offline")
     inbox, reconnects = Inbox(), []
     w.subscribe("#", inbox)
     st.on_connect(lambda: reconnects.append(1))
     st.connect(), w.connect()
-    st.publish("dusty/v1/status/alpha", b"online", retain=True)
+    st.publish("bdusty/v1/status/alpha", b"online", retain=True)
     b.stop()
     assert not st.is_connected() and st.publish("x", b"y") is False and not st.connect()
     b.start()
@@ -138,11 +138,11 @@ def test_broker_restart_reconnects_clients_and_loses_retained():
 def test_session_takeover_drops_the_old_client():
     b = InMemoryBroker()
     old, new = b.client("alpha"), b.client("alpha")
-    old.set_will("dusty/v1/status/alpha", b"offline")
+    old.set_will("bdusty/v1/status/alpha", b"offline")
     old.connect()
     new.connect()
     assert new.is_connected() and not old.is_connected()
-    assert b.retained["dusty/v1/status/alpha"] == b"offline"
+    assert b.retained["bdusty/v1/status/alpha"] == b"offline"
 
 
 def test_auth():
@@ -189,35 +189,35 @@ def test_acl_station_cannot_write_another_network_and_publish_is_dropped_silentl
     alpha = b.client("alpha", "alpha", users["alpha"])
     hub = b.client("relay", "relay", users["relay"])
     seen = Inbox()
-    hub.subscribe("dusty/v1/#", seen)
+    hub.subscribe("bdusty/v1/#", seen)
     alpha.connect(), hub.connect()
-    assert alpha.publish("dusty/v1/up/bravo/bridge/friends", b"forged") is True
-    alpha.publish("dusty/v1/up/alpha/bridge/friends", b"ok")
-    assert seen.topics() == ["dusty/v1/up/alpha/bridge/friends"]
-    assert [r.topic for r in b.denied] == ["dusty/v1/up/bravo/bridge/friends"]
+    assert alpha.publish("bdusty/v1/up/bravo/bridge/friends", b"forged") is True
+    alpha.publish("bdusty/v1/up/alpha/bridge/friends", b"ok")
+    assert seen.topics() == ["bdusty/v1/up/alpha/bridge/friends"]
+    assert [r.topic for r in b.denied] == ["bdusty/v1/up/bravo/bridge/friends"]
 
 
 def test_acl_read_filtering_applies_to_live_and_retained():
     b, users = acl_broker()
     hub = b.client("relay", "relay", users["relay"])
     hub.connect()
-    hub.publish("dusty/v1/down/bravo/bridge/friends", b"r", retain=True)
-    hub.publish("dusty/v1/down/alpha/bridge/friends", b"r", retain=True)
+    hub.publish("bdusty/v1/down/bravo/bridge/friends", b"r", retain=True)
+    hub.publish("bdusty/v1/down/alpha/bridge/friends", b"r", retain=True)
     alpha = b.client("alpha", "alpha", users["alpha"])
     got = Inbox()
     alpha.subscribe("#", got)
     alpha.connect()
-    hub.publish("dusty/v1/down/bravo/bridge/friends", b"live")
-    hub.publish("dusty/v1/notice/alpha", b"n")
-    assert got.topics() == ["dusty/v1/down/alpha/bridge/friends", "dusty/v1/notice/alpha"]
+    hub.publish("bdusty/v1/down/bravo/bridge/friends", b"live")
+    hub.publish("bdusty/v1/notice/alpha", b"n")
+    assert got.topics() == ["bdusty/v1/down/alpha/bridge/friends", "bdusty/v1/notice/alpha"]
 
 
 def test_acl_viewer_cannot_publish_anything():
     b, users = acl_broker()
     viewer = b.client("viewer", "viewer", users["viewer"])
     viewer.connect()
-    for t in ("dusty/v1/up/viewer/bridge/x", "dusty/v1/status/viewer", "dusty/v1/up/alpha/bridge/f",
-              "dusty/v1/down/alpha/bridge/f"):
+    for t in ("bdusty/v1/up/viewer/bridge/x", "bdusty/v1/status/viewer", "bdusty/v1/up/alpha/bridge/f",
+              "bdusty/v1/down/alpha/bridge/f"):
         viewer.publish(t, b"x")
     assert len(b.denied) == 4 and not b.retained
 

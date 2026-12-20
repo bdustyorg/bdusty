@@ -1,4 +1,4 @@
-// dusty hub status page. Reads the hub's /api/status, whose shape is
+// bdusty hub status page. Reads the hub's /api/status, whose shape is
 // contracts/relay/api-status.example.json (the hub's tests and this site's tests
 // both check against that file):
 //   {"v": 1, "at": ..., "networks": [{"name": "alpha", "state": "online", "radio": "up",

@@ -11,6 +11,6 @@ catalog-check:              ## offline check that boards.toml and the lock agree
 test-catalog:               ## catalog, flash, port-safety, radio config, doctor and setup tests
 	$(PY) -m pytest -q tests/catalog tests/radiosetup
 
-test-hil:                   ## hardware tests; needs DUSTY_HIL_PORT (a spare companion, never a live one)
-	@test -n "$(DUSTY_HIL_PORT)" || { echo "set DUSTY_HIL_PORT=/dev/serial/by-id/..."; exit 2; }
+test-hil:                   ## hardware tests; needs BDUSTY_HIL_PORT (a spare companion, never a live one)
+	@test -n "$(BDUSTY_HIL_PORT)" || { echo "set BDUSTY_HIL_PORT=/dev/serial/by-id/..."; exit 2; }
 	$(PY) -m pytest -q -m hil tests/hil

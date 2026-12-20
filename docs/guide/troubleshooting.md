@@ -3,7 +3,7 @@
 Start with:
 
 ```sh
-dusty doctor
+bdusty doctor
 ```
 
 It checks serial port permissions, services that grab USB serial ports, uv, and
@@ -26,7 +26,7 @@ You plug the radio in and nothing new shows up in `ls -l /dev/serial/by-id/`.
 
 ## Permission denied
 
-`dusty` (or esptool, or nrfutil) says it can't open `/dev/ttyACM0` or the by-id path.
+`bdusty` (or esptool, or nrfutil) says it can't open `/dev/ttyACM0` or the by-id path.
 
 On Debian, Ubuntu and Raspberry Pi OS, serial ports belong to the `dialout` group
 (`uucp` on Arch):
@@ -36,7 +36,7 @@ sudo usermod -aG dialout $USER
 ```
 
 Then log out and back in (or reboot). `groups` should now list `dialout`. Don't run
-dusty with `sudo` to get around this.
+bdusty with `sudo` to get around this.
 
 ## A radio disappears, or flashing fails halfway
 
@@ -61,31 +61,31 @@ The port appears, then vanishes after a few seconds, or a flash stops partway.
 ## "Port is busy" or "Resource temporarily unavailable"
 
 Only one program can use a serial port at a time. The usual culprit is the base
-station itself: stop `dusty station` (or its service) before you run
-`dusty radio info`, `dusty radio config` or a flash on that radio. To see what has a
+station itself: stop `bdusty station` (or its service) before you run
+`bdusty radio info`, `bdusty radio config` or a flash on that radio. To see what has a
 port open:
 
 ```sh
 fuser -v /dev/ttyACM*
 ```
 
-## dusty says "refusing"
+## bdusty says "refusing"
 
-Before it flashes, configures or reads a radio, dusty checks the port and refuses
+Before it flashes, configures or reads a radio, bdusty checks the port and refuses
 when:
 
 - **another program has it open** (a running station, a serial monitor, the
   MeshCore command line tool). Stop that program first.
-- **the port is protected.** You can list ports dusty must never touch, such as your
-  live base station's radio, in `~/.config/dusty/radio.toml`:
+- **the port is protected.** You can list ports bdusty must never touch, such as your
+  live base station's radio, in `~/.config/bdusty/radio.toml`:
 
   ```toml
   protected_ports = ["/dev/serial/by-id/usb-EXAMPLE-if00"]
   ```
 
-  or in the `DUSTY_PROTECTED_PORTS` environment variable (paths separated by `:`).
-  `dusty doctor` shows which ports are protected, free or in use.
-- **the port's USB name doesn't match the board** you gave to `dusty radio flash`.
+  or in the `BDUSTY_PROTECTED_PORTS` environment variable (paths separated by `:`).
+  `bdusty doctor` shows which ports are protected, free or in use.
+- **the port's USB name doesn't match the board** you gave to `bdusty radio flash`.
   A brand-new board, or one sitting in its bootloader, can show a different name.
   If you are sure it is the right board, add `--force`. It never overrides the two
   checks above.
@@ -104,16 +104,16 @@ name is usually stable for one board on one port.
 ## An ESP32-S3 board won't flash, or is stuck after flashing
 
 - **The write stalls.** Try another cable and port, and keep the board off hubs. See
-  the [Heltec V4 page](boards/heltec-v4.md#flash-it-with-dusty) for what dusty runs.
+  the [Heltec V4 page](boards/heltec-v4.md#flash-it-with-bdusty) for what bdusty runs.
 - **The board stays blank after flashing.** It may be waiting in its bootloader. Press
-  its reset button, or unplug it and plug it back in. dusty ends a flash with a
+  its reset button, or unplug it and plug it back in. bdusty ends a flash with a
   watchdog reset to avoid this.
-- **Odd behaviour after changing firmware or role.** Flash again with dusty, which
+- **Odd behaviour after changing firmware or role.** Flash again with bdusty, which
   erases the chip first.
 
 ## An nRF52 board won't enter update mode
 
-dusty uses a 1200-baud "touch" to reboot the board into its bootloader. If that
+bdusty uses a 1200-baud "touch" to reboot the board into its bootloader. If that
 doesn't work:
 
 - Press the reset button twice quickly to start the bootloader by hand (a USB drive
@@ -127,14 +127,14 @@ doesn't work:
 
 - **Radio settings.** Every radio in the mesh must use the same frequency, bandwidth,
   spreading factor and coding rate. A freshly flashed MeshCore radio starts on a
-  European frequency. Check each with `dusty radio info`, and fix with
-  `dusty radio config --preset us` (or your region's preset).
+  European frequency. Check each with `bdusty radio info`, and fix with
+  `bdusty radio config --preset us` (or your region's preset).
 - **Antennas.** Attached, for the right band (915 MHz vs 868 MHz), and on the LoRa
   connector, not the Bluetooth one.
-- **The channel key.** Radios hear each other's adverts but not the `dusty` channel:
-  their channel keys differ. Give every radio the key the first `dusty radio config`
+- **The channel key.** Radios hear each other's adverts but not the `bdusty` channel:
+  their channel keys differ. Give every radio the key the first `bdusty radio config`
   printed (`--channel-secret -`), or paste it into the MeshCore app. See
-  [Base station](base-station.md#3-put-the-dusty-channel-on-your-handhelds).
+  [Base station](base-station.md#3-put-the-bdusty-channel-on-your-handhelds).
 - **Distance.** Try with the radios in the same room first, then move them apart.
 - **Too close.** Two radios a few centimetres apart can swamp each other; keep them a
   metre or so apart.
@@ -143,8 +143,8 @@ doesn't work:
 
 Check, in order:
 
-1. `dusty station status`: is the radio up, and is the station running?
-2. `dusty hub status`: is the station connected to the hub? Has it received
+1. `bdusty station status`: is the radio up, and is the station running?
+2. `bdusty hub status`: is the station connected to the hub? Has it received
    anything? Did it drop messages, and why (rate limit, airtime, too old, overlap)?
 3. Is `transmit = false` set under `[hub]` in `station.toml`? Then nothing is ever
    transmitted.
@@ -152,20 +152,20 @@ Check, in order:
 
 ## Your messages don't reach other meshes
 
-- Are you typing on the bridged channel (`dusty`), not `Public` or a direct message?
+- Are you typing on the bridged channel (`bdusty`), not `Public` or a direct message?
 - Does your message start with something like `[name] `? Text that looks as if it was
   already relayed is never sent up.
-- Does `dusty station status` show the message as heard? If not, the base radio didn't
+- Does `bdusty station status` show the message as heard? If not, the base radio didn't
   hear it: check range and the channel key.
-- Does `dusty hub status` show a rate-limit or overlap notice from the hub?
+- Does `bdusty hub status` show a rate-limit or overlap notice from the hub?
 
 ## The station can't connect to the hub
 
-The station log says `hub not reachable yet (...)`, and `dusty hub status` shows
+The station log says `hub not reachable yet (...)`, and `bdusty hub status` shows
 `not connected (...)`. The text in brackets says why:
 
 - **"Not authorized"**: the secret is wrong or your network was removed. Ask the hub
-  operator for a new token and run `dusty hub join` again.
+  operator for a new token and run `bdusty hub join` again.
 - **"no answer" or "connection refused"**: check the computer's Internet connection,
   and that it can reach the hub host on port 443 (some networks block unusual
   traffic; the hub uses the same port as web pages).
@@ -176,7 +176,7 @@ After a hub restart the station reconnects by itself within about 30 seconds.
 
 ## Still stuck
 
-Collect `dusty --version`, `dusty doctor` and the error message, remove anything
+Collect `bdusty --version`, `bdusty doctor` and the error message, remove anything
 identifying as described in [first tester](first-tester.md#sending-logs-without-giving-away-who-you-are),
 and ask the person who invited you, or open an issue on the
-[dusty repository](https://github.com/bdustyorg/dusty/issues).
+[bdusty repository](https://github.com/bdustyorg/bdusty/issues).

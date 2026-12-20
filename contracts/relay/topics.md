@@ -1,12 +1,12 @@
 # Hub contract, version 1
 
 The rules every station, hub and viewer follows on the broker. Code:
-`src/dusty/topics.py` and `src/dusty/wire.py`. Golden vectors: `../vectors/relay_*.json`
+`src/bdusty/topics.py` and `src/bdusty/wire.py`. Golden vectors: `../vectors/relay_*.json`
 (regenerate with `python3 contracts/vectors/generate.py`; never by hand).
 
 ## Topics
 
-All topics live under `dusty/v1/`. `<net>` (network) and `<bridge>` are single topic
+All topics live under `bdusty/v1/`. `<net>` (network) and `<bridge>` are single topic
 levels matching `^[a-z0-9_-]{1,32}$`. `relay`, `viewer`, `recorder` and `hub` are
 reserved for the server side, so they can never be network names. `<slug>` is a channel or node name, lowercased, with runs
 of anything outside `[a-z0-9_-]` replaced by `-`, trimmed and cut to 48 characters
@@ -14,16 +14,16 @@ of anything outside `[a-z0-9_-]` replaced by `-`, trimmed and cut to 48 characte
 
 | Topic | Writer | Readers | Payload | Retained |
 |---|---|---|---|---|
-| `dusty/v1/status/<net>` | station `<net>` (also its last will) | hub, viewers | Status | yes |
-| `dusty/v1/up/<net>/bridge/<bridge>` | station `<net>` | hub, viewers | Envelope | no |
-| `dusty/v1/up/<net>/chan/<slug>` | station `<net>` | viewers | ViewMessage | no |
-| `dusty/v1/up/<net>/sensor/<slug>` | station `<net>` | viewers | SensorMessage | no |
-| `dusty/v1/down/<net>/bridge/<bridge>` | hub | station `<net>` | Envelope | no |
-| `dusty/v1/notice/<net>` | hub | station `<net>` | Notice | no |
+| `bdusty/v1/status/<net>` | station `<net>` (also its last will) | hub, viewers | Status | yes |
+| `bdusty/v1/up/<net>/bridge/<bridge>` | station `<net>` | hub, viewers | Envelope | no |
+| `bdusty/v1/up/<net>/chan/<slug>` | station `<net>` | viewers | ViewMessage | no |
+| `bdusty/v1/up/<net>/sensor/<slug>` | station `<net>` | viewers | SensorMessage | no |
+| `bdusty/v1/down/<net>/bridge/<bridge>` | hub | station `<net>` | Envelope | no |
+| `bdusty/v1/notice/<net>` | hub | station `<net>` | Notice | no |
 
-A station subscribes to `dusty/v1/down/<net>/bridge/+` and `dusty/v1/notice/<net>`.
-The hub subscribes to `dusty/v1/up/+/bridge/+` and `dusty/v1/status/+`. A viewer
-subscribes to `dusty/v1/up/#` and `dusty/v1/status/#`.
+A station subscribes to `bdusty/v1/down/<net>/bridge/+` and `bdusty/v1/notice/<net>`.
+The hub subscribes to `bdusty/v1/up/+/bridge/+` and `bdusty/v1/status/+`. A viewer
+subscribes to `bdusty/v1/up/#` and `bdusty/v1/status/#`.
 
 Sessions are clean and nothing but status is retained: a station that was offline
 receives nothing old when it returns.
@@ -50,7 +50,7 @@ Verified against eclipse-mosquitto 2.1.2:
 
 All payloads are UTF-8 JSON objects of at most 1024 bytes, with `"v": 1`. Receivers
 ignore keys they do not know (a new optional key keeps `v`); a breaking change gets
-`dusty/v2/` topics and the hub serves both for one release.
+`bdusty/v2/` topics and the hub serves both for one release.
 
 ### Envelope (`envelope.schema.json`)
 

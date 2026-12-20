@@ -5,10 +5,10 @@ simple_repeater serial loop (echo, newline, ``  -> reply``)."""
 from __future__ import annotations
 
 import pytest
-from dusty import cli
-from dusty.radiosetup import configure as CFG
-from dusty.radiosetup import console as K
-from dusty.radiosetup.presets import PRESETS
+from bdusty import cli
+from bdusty.radiosetup import configure as CFG
+from bdusty.radiosetup import console as K
+from bdusty.radiosetup.presets import PRESETS
 
 US = PRESETS["us"]
 NOW = 1_765_100_000

@@ -19,7 +19,7 @@ SECRET_WORD = "Zq" + "uokkaville"           # stands in for a real name on the d
 
 
 def run(*args, env_extra=None, cwd=None):
-    env = {k: v for k, v in os.environ.items() if k != "DUSTY_DENYLIST"}
+    env = {k: v for k, v in os.environ.items() if k != "BDUSTY_DENYLIST"}
     env.update(env_extra or {})
     r = subprocess.run([SYSTEM_PY, str(TOOL), *map(str, args)], capture_output=True, text=True,
                        env=env, cwd=cwd)
@@ -62,13 +62,13 @@ def test_denylist_hit_is_reported_without_the_entry(tmp_path):
     deny = tmp_path / "deny.txt"
     deny.write_text("# private\n\n" + SECRET_WORD.lower() + "\nre:" + "Zz" + "[0-9]{3}Q\nre:(" + "\n")
     root = tree(tmp_path, {"a.md": f"meet at {SECRET_WORD.upper()} trailhead\n", "b.md": "code Zz" + "123Q\n"})
-    code, out, err = run(root, env_extra={"DUSTY_DENYLIST": str(deny)})
+    code, out, err = run(root, env_extra={"BDUSTY_DENYLIST": str(deny)})
     # the invalid regex on line 5 is an error that also does not echo the pattern
     assert code == 2 and "denylist entry #5: invalid regex" in err
     for text in (out, err):
         assert SECRET_WORD.lower() not in text.lower() and "Zz" not in text
     deny.write_text("# private\n\n" + SECRET_WORD.lower() + "\nre:" + "Zz" + "[0-9]{3}Q\n")
-    code, out, err = run(root, env_extra={"DUSTY_DENYLIST": str(deny)})
+    code, out, err = run(root, env_extra={"BDUSTY_DENYLIST": str(deny)})
     assert code == 1
     assert out.splitlines() == ["a.md:1: denylist entry #3", "b.md:1: denylist entry #4"]
     assert SECRET_WORD.lower() not in (out + err).lower() and "Zz" not in out + err
@@ -195,8 +195,8 @@ def test_pre_push_hook(tmp_path):
     git(root, "commit", "-q", "-am", "leak")
     head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     zero = "0" * 40
-    env = {k: v for k, v in os.environ.items() if k != "DUSTY_DENYLIST"}
-    env["DUSTY_DENYLIST"] = str(tmp_path / "no-such-denylist")
+    env = {k: v for k, v in os.environ.items() if k != "BDUSTY_DENYLIST"}
+    env["BDUSTY_DENYLIST"] = str(tmp_path / "no-such-denylist")
 
     def push(line):
         return subprocess.run(["sh", "hooks/pre-push", "origin", "url"], input=line + "\n", text=True,

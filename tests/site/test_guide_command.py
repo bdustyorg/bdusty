@@ -1,4 +1,4 @@
-"""`dusty guide`: lists and prints pages; the guide's commands match the real CLI."""
+"""`bdusty guide`: lists and prints pages; the guide's commands match the real CLI."""
 
 from __future__ import annotations
 
@@ -6,17 +6,17 @@ import re
 import shlex
 from pathlib import Path
 
-import dusty
+import bdusty
 import pytest
-from dusty import cli
-from dusty.commands import guide as g
+from bdusty import cli
+from bdusty.commands import guide as g
 
 REPO = Path(__file__).resolve().parents[2]
 GUIDE = REPO / "docs" / "guide"
 
 
 def test_guide_dir_is_the_checkout_guide():
-    assert dusty.guide_dir().resolve() == GUIDE.resolve()
+    assert bdusty.guide_dir().resolve() == GUIDE.resolve()
 
 
 def test_every_ordered_page_exists():
@@ -40,9 +40,9 @@ def test_print_page(capsys):
     assert cli.main(["guide", "quickstart"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("Quickstart\n==========")
-    assert "dusty sim demo" in out
+    assert "bdusty sim demo" in out
     assert "](" not in out and "```" not in out           # markdown syntax is gone
-    assert "(dusty guide hardware)" in out                 # internal links say where to go
+    assert "(bdusty guide hardware)" in out                 # internal links say where to go
 
 
 def test_print_board_page_with_catalog_facts(capsys):
@@ -51,7 +51,7 @@ def test_print_board_page_with_catalog_facts(capsys):
     assert "Heltec WiFi LoRa 32 V4" in out
     assert "<!-- catalog -->" not in out
     if g.load_boards():
-        assert "Tested through dusty" in out
+        assert "Tested through bdusty" in out
 
 
 def test_generated_board_page(capsys):
@@ -63,13 +63,13 @@ def test_generated_board_page(capsys):
     assert cli.main(["guide", b["id"]]) == 0
     out = capsys.readouterr().out
     assert g.board_info(b)["name"] in out
-    assert f"dusty radio flash --board {b['id']}" in out
+    assert f"bdusty radio flash --board {b['id']}" in out
 
 
 def test_boards_page_lists_boards(capsys):
     assert cli.main(["guide", "boards"]) == 0
     out = capsys.readouterr().out
-    assert "How to choose" in out and "Boards (dusty guide <board>):" in out
+    assert "How to choose" in out and "Boards (bdusty guide <board>):" in out
 
 
 def test_unknown_page_suggests(capsys):
@@ -104,13 +104,13 @@ def test_every_page_renders_as_text():
 def test_render_text_basics():
     md = ("# Title\n\nSome *text* with `code` and a [link](hub.md#x) and "
           "[site](https://example.org).\n\n- one\n- two\n  - nested\n\n1. first\n2. second\n\n"
-          "```sh\ndusty doctor\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+          "```sh\nbdusty doctor\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
     out = g.render_text(md, "index", width=200)
     assert "Title\n=====" in out
-    assert "Some text with `code` and a link (dusty guide hub) and site (https://example.org)." in out
+    assert "Some text with `code` and a link (bdusty guide hub) and site (https://example.org)." in out
     assert "- one\n- two\n  - nested" in out
     assert "1. first\n2. second" in out
-    assert "    dusty doctor" in out
+    assert "    bdusty doctor" in out
     assert "a  b\n-  -\n1  2" in out
 
 
@@ -124,7 +124,7 @@ def test_resolve_link():
     assert r("#here", "hub") == g.Link("anchor", "hub", "here")
     assert r("https://example.org", "hub").kind == "external"
     repo = r("../../examples/station.example.toml", "hub")
-    assert repo == g.Link("repo", "https://github.com/bdustyorg/dusty/blob/main/examples/station.example.toml")
+    assert repo == g.Link("repo", "https://github.com/bdustyorg/bdusty/blob/main/examples/station.example.toml")
     with pytest.raises(ValueError):
         r("../../../outside.txt", "hub")
 
@@ -137,8 +137,8 @@ def test_page_text_helper_for_setup():
 
 # --- the guide documents the real command line -------------------------------------
 #
-# Every `dusty ...` line in a code block must parse with the real parser. Inline
-# mentions (`dusty radio config --preset us`) are often partial, so for those only
+# Every `bdusty ...` line in a code block must parse with the real parser. Inline
+# mentions (`bdusty radio config --preset us`) are often partial, so for those only
 # the sub-command path and the option names are checked.
 
 _SHELL_STOP = re.compile(r"\s(\||>|&&|;|#|2>&1)(\s|$)")
@@ -152,11 +152,11 @@ def _guide_commands():
         blocks = re.findall(r"```[a-z]*\n(.*?)```", text, flags=re.S)
         for ln in (ln for b in blocks for ln in b.replace("\\\n", " ").splitlines()):
             found.add((where, "block", ln.strip()))
-        for ln in re.findall(r"`(dusty [^`]+)`", text):
+        for ln in re.findall(r"`(bdusty [^`]+)`", text):
             found.add((where, "inline", ln.strip()))
     out = []
     for where, kind, ln in sorted(found):
-        if not ln.startswith("dusty ") or "..." in ln or "\u2026" in ln or "<" in ln:
+        if not ln.startswith("bdusty ") or "..." in ln or "\u2026" in ln or "<" in ln:
             continue
         ln = _SHELL_STOP.split(ln)[0].strip()
         out.append((where, kind, ln))
@@ -197,4 +197,4 @@ def test_guide_commands_match_the_cli(where, kind, line):
     known = {o for a in parser._actions for o in a.option_strings}
     for tok in rest:
         if tok.startswith("--"):
-            assert tok.split("=", 1)[0] in known, f"{where}: `{line}`: no option {tok} on `dusty {' '.join(path)}`"
+            assert tok.split("=", 1)[0] in known, f"{where}: `{line}`: no option {tok} on `bdusty {' '.join(path)}`"

@@ -15,7 +15,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 INSTALL = REPO / "install.sh"
 IMAGE = "docker.io/library/debian:bookworm-slim"
-ENGINE = os.environ.get("DUSTY_CONTAINER_ENGINE", "podman")
+ENGINE = os.environ.get("BDUSTY_CONTAINER_ENGINE", "podman")
 
 
 @pytest.mark.parametrize("shell", ["sh", "dash", "bash", "busybox"])
@@ -60,7 +60,7 @@ def sandbox(tmp_path):
     uv_script = f"""echo "$*" >> {log}
 if [ "$1 $2 $3" = "tool dir --bin" ]; then echo {toolbin}; exit 0; fi
 if [ "$1 $2" = "tool install" ]; then
-  printf '#!/bin/sh\\necho dusty 0.0.0-fake\\n' > {toolbin}/dusty; chmod +x {toolbin}/dusty
+  printf '#!/bin/sh\\necho bdusty 0.0.0-fake\\n' > {toolbin}/bdusty; chmod +x {toolbin}/bdusty
 fi
 """
     env = {"HOME": str(home), "PATH": str(fakebin), "LANG": "C"}
@@ -79,32 +79,32 @@ fi
 def test_installs_from_github_main_by_default(sandbox):
     r, calls = sandbox["run"]()
     assert r.returncode == 0, r.stderr
-    assert "tool install --force --reinstall-package dusty dusty @ git+https://github.com/bdustyorg/dusty@main" in calls
-    assert "dusty 0.0.0-fake" in r.stdout
+    assert "tool install --force --reinstall-package bdusty bdusty @ git+https://github.com/bdustyorg/bdusty@main" in calls
+    assert "bdusty 0.0.0-fake" in r.stdout
     for step in ("sim demo", "doctor", "setup"):
         assert step in r.stdout
     # toolbin is not on PATH: say so, and print full paths in the next steps.
     assert "is not on your PATH" in r.stdout
-    assert f"{sandbox['toolbin']}/dusty sim demo" in r.stdout
+    assert f"{sandbox['toolbin']}/bdusty sim demo" in r.stdout
 
 
-def test_dusty_ref_and_path_hint(sandbox):
-    r, calls = sandbox["run"]({"DUSTY_REF": "v9.9.9",
+def test_bdusty_ref_and_path_hint(sandbox):
+    r, calls = sandbox["run"]({"BDUSTY_REF": "v9.9.9",
                                "PATH": f"{sandbox['fakebin']}:{sandbox['toolbin']}"})
     assert r.returncode == 0, r.stderr
-    assert calls[0].endswith("dusty @ git+https://github.com/bdustyorg/dusty@v9.9.9")
+    assert calls[0].endswith("bdusty @ git+https://github.com/bdustyorg/bdusty@v9.9.9")
     assert "not on your PATH" not in r.stdout
-    assert "  dusty sim demo" in r.stdout
+    assert "  bdusty sim demo" in r.stdout
 
 
-def test_dusty_source_local_path_and_url(sandbox, tmp_path):
+def test_bdusty_source_local_path_and_url(sandbox, tmp_path):
     src = tmp_path / "checkout"
     src.mkdir()
-    r, calls = sandbox["run"]({"DUSTY_SOURCE": str(src)})
+    r, calls = sandbox["run"]({"BDUSTY_SOURCE": str(src)})
     assert r.returncode == 0, r.stderr
-    assert calls[0].endswith(f"dusty @ file://{src}")
-    r, calls = sandbox["run"]({"DUSTY_SOURCE": "https://example.org/dusty.tar.gz"})
-    assert calls[-2].endswith("dusty @ https://example.org/dusty.tar.gz")
+    assert calls[0].endswith(f"bdusty @ file://{src}")
+    r, calls = sandbox["run"]({"BDUSTY_SOURCE": "https://example.org/bdusty.tar.gz"})
+    assert calls[-2].endswith("bdusty @ https://example.org/bdusty.tar.gz")
 
 
 def test_installs_uv_when_missing(sandbox):
@@ -140,15 +140,15 @@ def test_needs_git_for_the_github_source(sandbox):
     r, calls = sandbox["run"](uv_on_path=False)
     assert r.returncode != 0 and "sudo apt install git" in r.stderr
     assert calls == [] and "installing uv" not in r.stdout
-    r, calls = sandbox["run"]({"DUSTY_SOURCE": "https://example.org/dusty.tar.gz"})
+    r, calls = sandbox["run"]({"BDUSTY_SOURCE": "https://example.org/bdusty.tar.gz"})
     assert r.returncode == 0, r.stderr
 
 
 def test_failed_install_says_what_to_do(sandbox):
     _exe(sandbox["fakebin"] / "uv", 'if [ "$1 $2" = "tool install" ]; then echo "error: no such ref" >&2; exit 2; fi\n')
-    r, _ = sandbox["run"]({"DUSTY_REF": "v9.9.9"}, uv_on_path=False)
+    r, _ = sandbox["run"]({"BDUSTY_REF": "v9.9.9"}, uv_on_path=False)
     assert r.returncode == 1
-    assert r.stderr.strip().splitlines()[-1].startswith("dusty: error: could not install dusty")
+    assert r.stderr.strip().splitlines()[-1].startswith("bdusty: error: could not install bdusty")
 
 
 def test_refuses_unsupported_os(sandbox):
@@ -186,14 +186,14 @@ apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends 
 echo "@@INSTALL"
 sh /src/install.sh 2>&1; echo "@@RC install $?"
 export PATH="$HOME/.local/bin:$PATH"
-echo "@@VERSION"; dusty --version 2>&1; echo "@@RC version $?"
-echo "@@HELP"; dusty --help 2>&1; echo "@@RC help $?"
-echo "@@GUIDE"; dusty guide 2>&1; echo "@@RC guide $?"
-echo "@@BOARD"; dusty guide heltec-v4 >/tmp/board.txt 2>&1; rc=$?; head -20 /tmp/board.txt; echo "@@RC board $rc"
-echo "@@SIM"; dusty sim demo >/tmp/sim.txt 2>&1; rc=$?; tail -40 /tmp/sim.txt; echo "@@RC sim $rc"
-echo "@@WHEEL"; "$(uv tool dir)/dusty/bin/python" -c '
-import dusty
-e, c = dusty.examples_dir(), dusty.catalog_dir()
+echo "@@VERSION"; bdusty --version 2>&1; echo "@@RC version $?"
+echo "@@HELP"; bdusty --help 2>&1; echo "@@RC help $?"
+echo "@@GUIDE"; bdusty guide 2>&1; echo "@@RC guide $?"
+echo "@@BOARD"; bdusty guide heltec-v4 >/tmp/board.txt 2>&1; rc=$?; head -20 /tmp/board.txt; echo "@@RC board $rc"
+echo "@@SIM"; bdusty sim demo >/tmp/sim.txt 2>&1; rc=$?; tail -40 /tmp/sim.txt; echo "@@RC sim $rc"
+echo "@@WHEEL"; "$(uv tool dir)/bdusty/bin/python" -c '
+import bdusty
+e, c = bdusty.examples_dir(), bdusty.catalog_dir()
 print("examples", e, (e / "demo.fake.json").is_file(), (e / "station.example.toml").is_file())
 print("catalog", c, (c / "boards.toml").is_file(), (c / "meshcore.lock.toml").is_file())
 ' 2>&1; echo "@@RC wheel $?"
@@ -224,9 +224,9 @@ def test_install_in_clean_container(tmp_path):
     src = tmp_path / "src"
     _export_checkout(src)
     assert (src / "install.sh").is_file() and not (src / ".venv").exists()
-    name = f"dusty-test-install-{uuid.uuid4().hex[:8]}"
+    name = f"bdusty-test-install-{uuid.uuid4().hex[:8]}"
     argv = [ENGINE, "run", "--rm", "--pull=never", "--name", name,
-            "-v", f"{src}:/src:ro", "-e", "DUSTY_SOURCE=/src", IMAGE, "sh", "-c", CONTAINER_SCRIPT]
+            "-v", f"{src}:/src:ro", "-e", "BDUSTY_SOURCE=/src", IMAGE, "sh", "-c", CONTAINER_SCRIPT]
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=900)
     finally:
@@ -236,9 +236,9 @@ def test_install_in_clean_container(tmp_path):
     if "@@APT_FAILED" in out:
         pytest.skip("no network in the container (apt-get failed)")
     assert rcs.get("install") == 0, out[-4000:]
-    assert "installing dusty from file:///src" in secs["install"]
+    assert "installing bdusty from file:///src" in secs["install"]
     assert "Next steps:" in secs["install"] and "is not on your PATH" in secs["install"]
-    assert rcs.get("version") == 0 and secs["version"].startswith("dusty "), out[-3000:]
+    assert rcs.get("version") == 0 and secs["version"].startswith("bdusty "), out[-3000:]
     assert rcs.get("help") == 0 and "station" in secs["help"] and "guide" in secs["help"]
     assert rcs.get("guide") == 0 and "quickstart" in secs["guide"]
     assert "heltec-v4" in secs["guide"]                     # the nested boards/ pages shipped
@@ -250,4 +250,4 @@ def test_install_in_clean_container(tmp_path):
     assert rcs.get("wheel") == 0, secs.get("wheel")
     wheel = dict(line.split(" ", 1) for line in secs["wheel"].splitlines() if line.strip())
     for kind, data in (("examples", "_examples"), ("catalog", "_catalog")):
-        assert f"/site-packages/dusty/{data} True True" in " " + wheel[kind], secs["wheel"]
+        assert f"/site-packages/bdusty/{data} True True" in " " + wheel[kind], secs["wheel"]

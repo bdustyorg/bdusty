@@ -1,4 +1,4 @@
-"""`dusty sim demo` (owner: T4): exits 0, prints the crossings, finishes quickly."""
+"""`bdusty sim demo` (owner: T4): exits 0, prints the crossings, finishes quickly."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import time
 from pathlib import Path
 
 import pytest
-from dusty import cli
-from dusty.sim import demo
+from bdusty import cli
+from bdusty.sim import demo
 
-DUSTY = Path(sys.executable).parent / "dusty"
+BDUSTY = Path(sys.executable).parent / "bdusty"
 CROSSINGS = (
     '"[alpha] Ann: Anyone up at the lake this weekend?"',
     '"[bravo] Bob: We\'ll be there Saturday morning."',
@@ -24,7 +24,7 @@ CROSSINGS = (
 def test_sim_demo_exits_0_and_prints_the_timeline(capsys):
     assert cli.main(["sim", "demo"]) == 0
     out = capsys.readouterr().out
-    tx_lines = [line for line in out.splitlines() if "transmits on #dusty" in line]
+    tx_lines = [line for line in out.splitlines() if "transmits on #bdusty" in line]
     assert len(tx_lines) == 3
     for crossing in CROSSINGS:
         assert sum(crossing in line for line in tx_lines) == 1, crossing
@@ -41,7 +41,7 @@ def test_sim_demo_exits_0_and_prints_the_timeline(capsys):
 def test_sim_demo_console_script_is_quick_and_quiet():
     env = {**os.environ}
     started = time.monotonic()
-    r = subprocess.run([str(DUSTY), "sim", "demo"], capture_output=True, text=True, env=env, timeout=60)
+    r = subprocess.run([str(BDUSTY), "sim", "demo"], capture_output=True, text=True, env=env, timeout=60)
     assert r.returncode == 0, r.stderr
     assert time.monotonic() - started < 10
     assert r.stderr == ""                       # no station log noise on stderr

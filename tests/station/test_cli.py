@@ -1,4 +1,4 @@
-"""`dusty station ...`, `dusty hub ...` and `dusty watch` without a radio or a broker."""
+"""`bdusty station ...`, `bdusty hub ...` and `bdusty watch` without a radio or a broker."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ import stat
 from pathlib import Path
 
 import pytest
-from dusty import cli, config
-from dusty.bus import InMemoryBroker
-from dusty.commands import watch
-from dusty.station import admin
+from bdusty import cli, config
+from bdusty.bus import InMemoryBroker
+from bdusty.commands import watch
+from bdusty.station import admin
 from station.kit import T0
 
 EXAMPLE_PORT = "/dev/serial/by-id/usb-EXAMPLE-if00"
 SECRET = "S3cretTokenPart_0123456789"
-TOKEN = f"dusty1:hub.example.org:alpha:{SECRET}"
+TOKEN = f"bdusty1:hub.example.org:alpha:{SECRET}"
 
 
 def mode(p: Path) -> int:
@@ -60,7 +60,7 @@ def test_init_never_picks_the_lone_serial_device(serial_dir, capsys):
 
 
 def test_init_validates_the_network_name(capsys):
-    for bad in ("Alpha", "a b", "x" * 40, "dusty/v1"):
+    for bad in ("Alpha", "a b", "x" * 40, "bdusty/v1"):
         assert cli.main(["station", "init", "--network", bad, "--port", EXAMPLE_PORT]) == 2
     assert not config.station_config_path().exists()
     assert cli.main(["station", "init", "--port", EXAMPLE_PORT]) == 2          # no name, no tty
@@ -102,7 +102,7 @@ def test_join_writes_config_and_a_0600_secret(isolated_dirs, capsys):
     assert cfg.network == "alpha"
     assert (cfg.hub.host, cfg.hub.port, cfg.hub.transport, cfg.hub.tls, cfg.hub.transmit) == \
         ("hub.example.org", 443, "websockets", True, True)
-    assert [(b.name, b.channel) for b in cfg.bridges] == [("friends", "dusty")]
+    assert [(b.name, b.channel) for b in cfg.bridges] == [("friends", "bdusty")]
     secrets = config.secrets_path()
     assert mode(secrets) == 0o600 and mode(config.station_config_path()) == 0o600
     assert config.get_secret(config.SECRET_HUB) == SECRET
@@ -112,14 +112,14 @@ def test_join_writes_config_and_a_0600_secret(isolated_dirs, capsys):
 
 def test_join_reads_the_token_from_stdin(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(TOKEN + "\n"))
-    assert cli.main(["hub", "join", "-", "--channel", "dusty"]) == 0
+    assert cli.main(["hub", "join", "-", "--channel", "bdusty"]) == 0
     out = capsys.readouterr()
     assert SECRET not in out.out + out.err
     assert config.get_secret(config.SECRET_HUB) == SECRET
     assert config.load(config.station_config_path()).network == "alpha"
 
 
-@pytest.mark.parametrize("stdin", ["", "\n", f"dusty1:hub.example.org:Bad Net:{SECRET}\n"])
+@pytest.mark.parametrize("stdin", ["", "\n", f"bdusty1:hub.example.org:Bad Net:{SECRET}\n"])
 def test_join_from_stdin_refuses_empty_or_bad_input_without_echoing(monkeypatch, capsys, stdin):
     monkeypatch.setattr("sys.stdin", io.StringIO(stdin))
     assert cli.main(["hub", "join", "-"]) == 2
@@ -130,7 +130,7 @@ def test_join_from_stdin_refuses_empty_or_bad_input_without_echoing(monkeypatch,
 
 
 def test_join_options(capsys):
-    token = f"dusty1:127.0.0.1:18883:bravo:{SECRET}"
+    token = f"bdusty1:127.0.0.1:18883:bravo:{SECRET}"
     assert cli.main(["hub", "join", token, "--channel", "hikers", "--bridge", "trail",
                      "--transport", "tcp", "--no-tls", "--receive-only"]) == 0
     cfg = config.load(config.station_config_path())
@@ -143,11 +143,11 @@ def test_join_options(capsys):
 
 def test_join_turns_a_view_channel_into_the_bridge():
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT,
-                     "--view", "dusty", "--view", "Family"]) == 0
+                     "--view", "bdusty", "--view", "Family"]) == 0
     assert cli.main(["hub", "join", TOKEN]) == 0
     cfg = config.load(config.station_config_path())
     assert [v.channel for v in cfg.views] == ["Family"]
-    assert [b.channel for b in cfg.bridges] == ["dusty"]
+    assert [b.channel for b in cfg.bridges] == ["bdusty"]
 
 
 @pytest.mark.parametrize("channel", ["Public", "public", "#Public"])
@@ -159,23 +159,23 @@ def test_join_refuses_public_without_allow_public(channel, capsys):
 
 
 @pytest.mark.parametrize("token", [
-    "dusty2:hub.example.org:alpha:" + SECRET,
-    "dusty1:hub.example.org:alpha",
-    "dusty1:hub.example.org:99999:alpha:" + SECRET,
-    "dusty1:hub example.org:alpha:" + SECRET,
-    "dusty1:hub.example.org:Alpha:" + SECRET,
-    "dusty1:hub.example.org:alpha:short",
-    "dusty1:hub.example.org:alpha:" + SECRET + "!",
+    "bdusty2:hub.example.org:alpha:" + SECRET,
+    "bdusty1:hub.example.org:alpha",
+    "bdusty1:hub.example.org:99999:alpha:" + SECRET,
+    "bdusty1:hub example.org:alpha:" + SECRET,
+    "bdusty1:hub.example.org:Alpha:" + SECRET,
+    "bdusty1:hub.example.org:alpha:short",
+    "bdusty1:hub.example.org:alpha:" + SECRET + "!",
 ])
 def test_bad_tokens_are_refused_without_echoing_the_secret(token, capsys):
     assert cli.main(["hub", "join", token]) == 2
     err = capsys.readouterr().err
-    assert err.startswith("dusty:") and SECRET not in err
+    assert err.startswith("bdusty:") and SECRET not in err
     assert not config.station_config_path().exists()
 
 
 def test_token_parsing():
-    t = config.parse_join_token(f"dusty1:hub.example.org:8883:alpha:{SECRET}")
+    t = config.parse_join_token(f"bdusty1:hub.example.org:8883:alpha:{SECRET}")
     assert (t.host, t.port, t.network, t.secret) == ("hub.example.org", 8883, "alpha", SECRET)
     assert config.parse_join_token(TOKEN).port is None
 
@@ -211,7 +211,7 @@ def test_status_without_state_exits_1(capsys):
 
 def test_status_without_a_config_is_an_error(capsys):
     assert cli.main(["station", "status"]) == 2
-    assert capsys.readouterr().err.startswith("dusty:")
+    assert capsys.readouterr().err.startswith("bdusty:")
 
 
 def test_run_refuses_without_a_port_or_fake(serial_dir, capsys):
@@ -223,10 +223,10 @@ def test_run_refuses_without_a_port_or_fake(serial_dir, capsys):
 @pytest.mark.parametrize("argv,expected", [
     (["--fake"], "bundled"), (["--fake", "demo"], "bundled"), (["--fake", "PATH"], "path")])
 def test_run_fake_demo_uses_the_bundled_script(serial_dir, tmp_path, monkeypatch, argv, expected):
-    import dusty
-    from dusty.radio.fake import FakeRadio
+    import bdusty
+    from bdusty.radio.fake import FakeRadio
     script = tmp_path / "mine.fake.json"
-    script.write_text((dusty.examples_dir() / "demo.fake.json").read_text())
+    script.write_text((bdusty.examples_dir() / "demo.fake.json").read_text())
     argv = [str(script) if a == "PATH" else a for a in argv]
     seen = []
 
@@ -237,7 +237,7 @@ def test_run_fake_demo_uses_the_bundled_script(serial_dir, tmp_path, monkeypatch
     monkeypatch.setattr(FakeRadio, "from_file", staticmethod(from_file))
     assert cli.main(["station", "init", "--network", "alpha", "--serial-dir", str(serial_dir)]) == 0
     assert cli.main(["station", "run", *argv]) == 2
-    want = dusty.examples_dir() / "demo.fake.json" if expected == "bundled" else script
+    want = bdusty.examples_dir() / "demo.fake.json" if expected == "bundled" else script
     assert seen == [want] and want.is_file()
 
 
@@ -254,7 +254,7 @@ def test_run_with_a_hub_needs_the_secret(capsys):
 def test_run_and_init_refuse_a_protected_port(capsys, monkeypatch):
     """`station run` opened a protected port before (only the radio commands checked)."""
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT]) == 0
-    monkeypatch.setenv("DUSTY_PROTECTED_PORTS", EXAMPLE_PORT)
+    monkeypatch.setenv("BDUSTY_PROTECTED_PORTS", EXAMPLE_PORT)
     capsys.readouterr()
     assert cli.main(["station", "run"]) == 2
     assert "protected port" in capsys.readouterr().err
@@ -271,17 +271,17 @@ def test_install_service_prints_the_unit_and_instructions(capsys):
     out = capsys.readouterr()
     assert "[Service]" in out.out and "station run --config" in out.out
     assert str(config.station_config_path()) in out.out
-    assert "Environment=DUSTY_CONFIG_DIR=" in out.out                # the test's isolated dirs
-    assert "systemctl --user enable --now dusty-station.service" in out.err
+    assert "Environment=BDUSTY_CONFIG_DIR=" in out.out                # the test's isolated dirs
+    assert "systemctl --user enable --now bdusty-station.service" in out.err
 
 
 def test_install_service_writes_only_where_told(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     assert cli.main(["station", "init", "--network", "alpha", "--port", EXAMPLE_PORT]) == 0
-    out = tmp_path / "unit" / "dusty-station.service"
+    out = tmp_path / "unit" / "bdusty-station.service"
     assert cli.main(["station", "install-service", "--output", str(out)]) == 0
     assert "ExecStart=" in out.read_text()
-    inside = tmp_path / "xdg" / "systemd" / "user" / "dusty-station.service"
+    inside = tmp_path / "xdg" / "systemd" / "user" / "bdusty-station.service"
     assert cli.main(["station", "install-service", "--output", str(inside)]) == 2
     assert not inside.exists() and not (tmp_path / "xdg").exists()
     assert "not writing into" in capsys.readouterr().err
@@ -290,7 +290,7 @@ def test_install_service_writes_only_where_told(tmp_path, monkeypatch, capsys):
 def test_admin_never_runs_systemctl():
     import inspect
 
-    from dusty.commands import station as cmd
+    from bdusty.commands import station as cmd
     for mod in (admin, cmd):
         src = inspect.getsource(mod)
         assert "subprocess" not in src and "os.system" not in src
@@ -299,26 +299,26 @@ def test_admin_never_runs_systemctl():
 # --- watch -----------------------------------------------------------------------------
 
 def test_format_message_for_each_kind():
-    from dusty import wire
+    from bdusty import wire
     e = wire.Envelope.create("bravo", "friends", "Bob", "hi", int(T0), int(T0), 1)
     v = wire.ViewMessage(origin="bravo", channel="Family", sender="Ann", text="view", sent_at=0,
                          heard_at=int(T0), hops=0)
     s = wire.SensorMessage(origin="bravo", node="GardenSensor", heard_at=int(T0),
                            readings=[{"channel": 1, "type": "temperature", "value": 21.5}])
     st = wire.Status("online", int(T0), "up")
-    assert "bridge friends  Bob: hi" in watch.format_message("dusty/v1/up/bravo/bridge/friends", e.to_bytes())
-    assert "#Family  Ann: view" in watch.format_message("dusty/v1/up/bravo/chan/family", v.to_bytes())
+    assert "bridge friends  Bob: hi" in watch.format_message("bdusty/v1/up/bravo/bridge/friends", e.to_bytes())
+    assert "#Family  Ann: view" in watch.format_message("bdusty/v1/up/bravo/chan/family", v.to_bytes())
     assert "sensor GardenSensor  temperature=21.5" in watch.format_message(
-        "dusty/v1/up/bravo/sensor/gardensensor", s.to_bytes())
-    assert "online (radio up)" in watch.format_message("dusty/v1/status/bravo", st.to_bytes())
-    assert "invalid" in watch.format_message("dusty/v1/up/bravo/bridge/friends", b"{}")
-    assert watch.format_message("dusty/v1/down/bravo/bridge/friends", e.to_bytes()) is None
+        "bdusty/v1/up/bravo/sensor/gardensensor", s.to_bytes())
+    assert "online (radio up)" in watch.format_message("bdusty/v1/status/bravo", st.to_bytes())
+    assert "invalid" in watch.format_message("bdusty/v1/up/bravo/bridge/friends", b"{}")
+    assert watch.format_message("bdusty/v1/down/bravo/bridge/friends", e.to_bytes()) is None
     assert watch.format_message("other/topic", b"") is None
     assert json.loads(watch.json_line("t", b'{"a":1}')) == {"topic": "t", "payload": {"a": 1}}
 
 
 def test_watcher_with_the_viewer_login_and_the_reference_acl():
-    from dusty import contracts_dir, wire
+    from bdusty import contracts_dir, wire
     users = {"alpha": "pw-a", "viewer": "pw-v"}
     b = InMemoryBroker(acl=contracts_dir() / "relay" / "acl", users=users)
     out = io.StringIO()
@@ -328,8 +328,8 @@ def test_watcher_with_the_viewer_login_and_the_reference_acl():
     assert viewer.connect()
     alpha = b.client("alpha", "alpha", "pw-a")
     assert alpha.connect()
-    alpha.publish("dusty/v1/status/alpha", wire.Status("online", int(T0), "up").to_bytes(), retain=True)
-    alpha.publish("dusty/v1/up/alpha/bridge/friends",
+    alpha.publish("bdusty/v1/status/alpha", wire.Status("online", int(T0), "up").to_bytes(), retain=True)
+    alpha.publish("bdusty/v1/up/alpha/bridge/friends",
                   wire.Envelope.create("alpha", "friends", "Bob", "hi", int(T0), int(T0), 0).to_bytes())
     lines = out.getvalue().splitlines()
     assert len(lines) == 2 and w.lines == 2 and "Bob: hi" in lines[1]
@@ -347,29 +347,7 @@ def test_watch_needs_a_host_a_password_and_a_valid_network(capsys, monkeypatch):
 
 
 def test_watch_network_filter():
-    assert watch.filters("alpha") == ["dusty/v1/up/alpha/#", "dusty/v1/status/alpha"]
-    assert watch.filters(None) == ["dusty/v1/up/#", "dusty/v1/status/#"]
+    assert watch.filters("alpha") == ["bdusty/v1/up/alpha/#", "bdusty/v1/status/alpha"]
+    assert watch.filters(None) == ["bdusty/v1/up/#", "bdusty/v1/status/#"]
     with pytest.raises(Exception):
         watch.filters("Bad Name")
-
-
-# --- names from before the server was called the hub -----------------------------------
-
-def test_an_old_relay_section_says_to_rename_it():
-    with pytest.raises(config.ConfigError, match=r"\[relay\] is now called \[hub\]"):
-        config.loads('network = "alpha"\n[relay]\nhost = "hub.example.org"\n')
-
-
-def test_an_old_secret_name_is_explained_and_join_and_leave_remove_it(capsys, monkeypatch):
-    assert cli.main(["hub", "join", TOKEN]) == 0
-    config.delete_secret(config.SECRET_HUB)
-    config.write_secret(config.OLD_SECRET_HUB, SECRET)
-    capsys.readouterr()
-    assert cli.main(["station", "run", "--fake", "demo"]) == 2
-    err = capsys.readouterr().err
-    assert "DUSTY_RELAY_SECRET is now called DUSTY_HUB_SECRET" in err and SECRET not in err
-    assert cli.main(["hub", "join", TOKEN]) == 0
-    assert set(config.read_secrets_file()) == {config.SECRET_HUB}
-    config.write_secret(config.OLD_SECRET_HUB, SECRET)
-    assert cli.main(["hub", "leave"]) == 0
-    assert config.read_secrets_file() == {}

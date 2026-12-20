@@ -6,12 +6,12 @@ import asyncio
 import random
 
 import pytest
-from dusty import airtime
-from dusty.radio.base import ChannelInfo, Radio, SendResult
-from dusty.sim import MeshSettings, SimAir, SimRadio, VirtualClock, run_now
-from dusty.sim import timeline as tl
-from dusty.sim.air import direct_packet_len
-from dusty.sim.clock import SuspendedError
+from bdusty import airtime
+from bdusty.radio.base import ChannelInfo, Radio, SendResult
+from bdusty.sim import MeshSettings, SimAir, SimRadio, VirtualClock, run_now
+from bdusty.sim import timeline as tl
+from bdusty.sim.air import direct_packet_len
+from bdusty.sim.clock import SuspendedError
 
 
 def air(**kw):
@@ -28,14 +28,14 @@ def run_all(clock: VirtualClock) -> None:
 def test_airtime_is_charged_with_the_radios_own_settings():
     clock, a = air(settings=MeshSettings(sf=9, bw=125.0, cr=6))
     ann, base = SimRadio(a, "Ann"), SimRadio(a, "BaseStation", role="station", network="alpha")
-    seconds = ann.say("dusty", "hello there")
+    seconds = ann.say("bdusty", "hello there")
     expected = airtime.time_on_air(airtime.group_text_packet_len("Ann", "hello there"), sf=9,
                                    bw_khz=125.0, cr=6, preamble=airtime.meshcore_preamble(9))
     assert seconds == pytest.approx(expected)
     assert a.airtime == {"Ann": pytest.approx(expected)} and a.tx_count == {"Ann": 1}
     run_all(clock)
     msg = base.heard[0]
-    assert (msg.sender, msg.text, msg.channel_name, msg.path_len) == ("Ann", "hello there", "dusty", 0)
+    assert (msg.sender, msg.text, msg.channel_name, msg.path_len) == ("Ann", "hello there", "bdusty", 0)
     assert msg.heard_at == pytest.approx(clock.start + expected + a.delay_s)
     assert ann.heard == []                                   # never its own packet
 
@@ -44,17 +44,17 @@ def test_a_radio_without_the_channel_does_not_decode_it():
     clock, a = air()
     ann = SimRadio(a, "Ann")
     other = SimRadio(a, "Other", channels=("Public",))
-    ann.say("dusty", "hi")
+    ann.say("bdusty", "hi")
     run_all(clock)
     assert other.heard == []
     with pytest.raises(ValueError):
-        other.say("dusty", "I have no such channel")
+        other.say("bdusty", "I have no such channel")
 
 
 def test_total_loss_records_who_missed_it():
     clock, a = air(loss=1.0)
     ann, cat = SimRadio(a, "Ann"), SimRadio(a, "Cat")
-    ann.say("dusty", "anyone?")
+    ann.say("bdusty", "anyone?")
     run_all(clock)
     assert cat.heard == []
     missed = a.timeline.of(tl.MISSED)
@@ -65,7 +65,7 @@ def test_repeaters_re_flood_once_each_and_nobody_hears_twice():
     clock, a = air(loss=0.5, repeaters=3, rng=random.Random(4))
     ann = SimRadio(a, "Ann")
     others = [SimRadio(a, f"R{i}") for i in range(8)]
-    ann.say("dusty", "flood me")
+    ann.say("bdusty", "flood me")
     run_all(clock)
     for r in others:
         assert len(r.heard) <= 1
@@ -87,7 +87,7 @@ def test_echo_own_reports_a_radios_own_send_back():
         got.append(ev)
 
     run_now(base.start(on_event))
-    assert run_now(base.send_channel("dusty", "[bravo] Bob: hi")).ok
+    assert run_now(base.send_channel("bdusty", "[bravo] Bob: hi")).ok
     run_all(clock)
     assert [(m.sender, m.text) for m in got] == [("BaseStation", "[bravo] Bob: hi")]
     assert a.timeline.of(tl.TX)[0].network == "alpha"
@@ -117,7 +117,7 @@ def test_sim_radio_implements_the_radio_protocol():
     clock, a = air()
     base = SimRadio(a, "BaseStation", role="station", firmware="sim-1")
     assert isinstance(base, Radio)
-    assert run_now(base.send_channel("dusty", "x")) == SendResult(False, "not_started", 0, 0)
+    assert run_now(base.send_channel("bdusty", "x")) == SendResult(False, "not_started", 0, 0)
 
     async def on_event(ev):
         pass
@@ -125,16 +125,16 @@ def test_sim_radio_implements_the_radio_protocol():
     run_now(base.start(on_event))
     info = run_now(base.info())
     assert (info.name, info.sf, info.bw, info.cr, info.firmware) == ("BaseStation", 7, 62.5, 5, "sim-1")
-    assert run_now(base.channels()) == [ChannelInfo(0, "Public"), ChannelInfo(1, "dusty"), ChannelInfo(2, "Family")]
-    assert run_now(base.send_channel("#DUSTY", "ok")) == SendResult(True, "", 0, 1)   # match_channel rules
+    assert run_now(base.channels()) == [ChannelInfo(0, "Public"), ChannelInfo(1, "bdusty"), ChannelInfo(2, "Family")]
+    assert run_now(base.send_channel("#BDUSTY", "ok")) == SendResult(True, "", 0, 1)   # match_channel rules
     assert run_now(base.send_channel("nope", "x")).reason == "no_such_channel"
-    assert run_now(base.send_channel("dusty", "x" * 131)).reason == "too_long"
+    assert run_now(base.send_channel("bdusty", "x" * 131)).reason == "too_long"
     base.fail_reason = "radio_error"
-    assert run_now(base.send_channel("dusty", "x")) == SendResult(False, "radio_error", 1, 1)
+    assert run_now(base.send_channel("bdusty", "x")) == SendResult(False, "radio_error", 1, 1)
     assert run_now(base.request_readings("GardenSensor")) is None
     run_now(base.stop())
     run_now(base.stop())                                     # idempotent
-    assert run_now(base.send_channel("dusty", "x")).reason == "not_started"
+    assert run_now(base.send_channel("bdusty", "x")).reason == "not_started"
 
 
 @pytest.mark.parametrize("name", ["", "x" * 33, "A: B", " Ann", "Bad\nName"])
@@ -150,9 +150,9 @@ def test_radio_names_are_unique_per_mesh_and_texts_must_fit_one_packet():
     with pytest.raises(ValueError):
         SimRadio(a, "Ann")
     with pytest.raises(ValueError):
-        ann.say("dusty", "x" * 131)
+        ann.say("bdusty", "x" * 131)
     with pytest.raises(ValueError):
-        ann.say("dusty", "")
+        ann.say("bdusty", "")
 
 
 def test_virtual_clock_runs_ties_in_order_and_never_goes_back():

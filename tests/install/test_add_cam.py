@@ -1,14 +1,14 @@
-"""`dusty add cam`: command construction only. Nothing here runs uv."""
+"""`bdusty add cam`: command construction only. Nothing here runs uv."""
 
 from __future__ import annotations
 
 import subprocess
 
 import pytest
-from dusty import cli
-from dusty.commands import add
+from bdusty import cli
+from bdusty.commands import add
 
-CAM = "dusty-cam @ git+https://github.com/bdustyorg/dusty-cam#subdirectory=cli"
+CAM = "bdusty-cam @ git+https://github.com/bdustyorg/bdusty-cam#subdirectory=cli"
 
 
 def plan(direct_url, env=None):
@@ -16,23 +16,23 @@ def plan(direct_url, env=None):
 
 
 def test_git_install_keeps_the_requested_ref():
-    d = {"url": "https://github.com/bdustyorg/dusty",
+    d = {"url": "https://github.com/bdustyorg/bdusty",
          "vcs_info": {"vcs": "git", "requested_revision": "v0.1.0", "commit_id": "0" * 40}}
     p = plan(d)
     assert p.argv == ["uv", "tool", "install", "--force", "--with", CAM,
-                      "dusty @ git+https://github.com/bdustyorg/dusty@v0.1.0"]
-    assert p.dusty_from == "how this dusty was installed"
+                      "bdusty @ git+https://github.com/bdustyorg/bdusty@v0.1.0"]
+    assert p.bdusty_from == "how this bdusty was installed"
 
 
 def test_git_install_without_requested_ref_pins_the_commit():
-    d = {"url": "https://github.com/bdustyorg/dusty", "vcs_info": {"vcs": "git", "commit_id": "abc123"}}
-    assert plan(d).argv[-1] == "dusty @ git+https://github.com/bdustyorg/dusty@abc123"
+    d = {"url": "https://github.com/bdustyorg/bdusty", "vcs_info": {"vcs": "git", "commit_id": "abc123"}}
+    assert plan(d).argv[-1] == "bdusty @ git+https://github.com/bdustyorg/bdusty@abc123"
 
 
 def test_subdirectory_is_kept():
-    d = {"url": "https://example.org/mono", "subdirectory": "py/dusty",
+    d = {"url": "https://example.org/mono", "subdirectory": "py/bdusty",
          "vcs_info": {"vcs": "git", "requested_revision": "main"}}
-    assert plan(d).argv[-1] == "dusty @ git+https://example.org/mono@main#subdirectory=py/dusty"
+    assert plan(d).argv[-1] == "bdusty @ git+https://example.org/mono@main#subdirectory=py/bdusty"
 
 
 def test_editable_checkout_stays_editable(tmp_path):
@@ -43,53 +43,53 @@ def test_editable_checkout_stays_editable(tmp_path):
 
 def test_local_non_editable_install(tmp_path):
     d = {"url": tmp_path.as_uri(), "dir_info": {}}
-    assert plan(d).argv[-1] == f"dusty @ {tmp_path.as_uri()}"
+    assert plan(d).argv[-1] == f"bdusty @ {tmp_path.as_uri()}"
 
 
 def test_archive_install():
-    d = {"url": "https://example.org/dusty-0.1.0.tar.gz", "archive_info": {}}
-    assert plan(d).argv[-1] == "dusty @ https://example.org/dusty-0.1.0.tar.gz"
+    d = {"url": "https://example.org/bdusty-0.1.0.tar.gz", "archive_info": {}}
+    assert plan(d).argv[-1] == "bdusty @ https://example.org/bdusty-0.1.0.tar.gz"
 
 
 def test_no_install_record_uses_the_github_default():
     p = plan(None)
-    assert p.argv[-1] == "dusty @ git+https://github.com/bdustyorg/dusty@main"
-    assert "default" in p.dusty_from
+    assert p.argv[-1] == "bdusty @ git+https://github.com/bdustyorg/bdusty@main"
+    assert "default" in p.bdusty_from
 
 
-def test_dusty_source_overrides(tmp_path):
-    d = {"url": "https://github.com/bdustyorg/dusty", "vcs_info": {"vcs": "git", "requested_revision": "main"}}
-    assert plan(d, {"DUSTY_SOURCE": str(tmp_path)}).argv[-1] == f"dusty @ {tmp_path.as_uri()}"
-    url = "git+https://example.org/fork/dusty@dev"
-    p = plan(d, {"DUSTY_SOURCE": url})
-    assert p.argv[-1] == f"dusty @ {url}" and p.dusty_from == "DUSTY_SOURCE"
+def test_bdusty_source_overrides(tmp_path):
+    d = {"url": "https://github.com/bdustyorg/bdusty", "vcs_info": {"vcs": "git", "requested_revision": "main"}}
+    assert plan(d, {"BDUSTY_SOURCE": str(tmp_path)}).argv[-1] == f"bdusty @ {tmp_path.as_uri()}"
+    url = "git+https://example.org/fork/bdusty@dev"
+    p = plan(d, {"BDUSTY_SOURCE": url})
+    assert p.argv[-1] == f"bdusty @ {url}" and p.bdusty_from == "BDUSTY_SOURCE"
 
 
 def test_cam_source_local_checkout(tmp_path):
-    cam = tmp_path / "dusty-cam"
+    cam = tmp_path / "bdusty-cam"
     (cam / "cli").mkdir(parents=True)
-    (cam / "cli" / "pyproject.toml").write_text("[project]\nname = 'dusty-cam'\n")
-    p = plan(None, {"DUSTY_CAM_SOURCE": str(cam)})           # the whole checkout: uses cli/
-    assert p.argv[4:6] == ["--with", f"dusty-cam @ {(cam / 'cli').as_uri()}"]
-    p = plan(None, {"DUSTY_CAM_SOURCE": str(cam / "cli")})
-    assert p.argv[4:6] == ["--with", f"dusty-cam @ {(cam / 'cli').as_uri()}"]
-    core = tmp_path / "dusty"
+    (cam / "cli" / "pyproject.toml").write_text("[project]\nname = 'bdusty-cam'\n")
+    p = plan(None, {"BDUSTY_CAM_SOURCE": str(cam)})           # the whole checkout: uses cli/
+    assert p.argv[4:6] == ["--with", f"bdusty-cam @ {(cam / 'cli').as_uri()}"]
+    p = plan(None, {"BDUSTY_CAM_SOURCE": str(cam / "cli")})
+    assert p.argv[4:6] == ["--with", f"bdusty-cam @ {(cam / 'cli').as_uri()}"]
+    core = tmp_path / "bdusty"
     core.mkdir()
-    p = plan({"url": core.as_uri(), "dir_info": {"editable": True}}, {"DUSTY_CAM_SOURCE": str(cam)})
+    p = plan({"url": core.as_uri(), "dir_info": {"editable": True}}, {"BDUSTY_CAM_SOURCE": str(cam)})
     assert p.argv == ["uv", "tool", "install", "--force", "--with-editable", str(cam / "cli"),
                       "--editable", str(core)]
 
 
 def test_cam_source_url():
-    p = plan(None, {"DUSTY_CAM_SOURCE": "git+https://example.org/fork/dusty-cam@dev#subdirectory=cli"})
-    assert p.argv[5] == "dusty-cam @ git+https://example.org/fork/dusty-cam@dev#subdirectory=cli"
+    p = plan(None, {"BDUSTY_CAM_SOURCE": "git+https://example.org/fork/bdusty-cam@dev#subdirectory=cli"})
+    assert p.argv[5] == "bdusty-cam @ git+https://example.org/fork/bdusty-cam@dev#subdirectory=cli"
 
 
 def test_shell_line_is_quoted():
     assert plan(None).shell() == (
         "uv tool install --force --with "
-        "'dusty-cam @ git+https://github.com/bdustyorg/dusty-cam#subdirectory=cli' "
-        "'dusty @ git+https://github.com/bdustyorg/dusty@main'")
+        "'bdusty-cam @ git+https://github.com/bdustyorg/bdusty-cam#subdirectory=cli' "
+        "'bdusty @ git+https://github.com/bdustyorg/bdusty@main'")
 
 
 @pytest.fixture
@@ -113,17 +113,17 @@ def no_subprocess(monkeypatch):
 def test_without_yes_only_prints(no_subprocess, capsys):
     assert cli.main(["add", "cam"]) == 0
     out = capsys.readouterr().out
-    assert "uv tool install --force --with 'dusty-cam @ " in out
-    assert "dusty add cam --yes" in out
+    assert "uv tool install --force --with 'bdusty-cam @ " in out
+    assert "bdusty add cam --yes" in out
     assert no_subprocess == []
 
 
 def test_with_yes_runs_uv(no_subprocess, capsys, monkeypatch):
-    monkeypatch.setenv("DUSTY_SOURCE", "git+https://example.org/dusty@main")
+    monkeypatch.setenv("BDUSTY_SOURCE", "git+https://example.org/bdusty@main")
     assert cli.main(["add", "cam", "--yes"]) == 0
     assert no_subprocess == [["/opt/fake/uv", "tool", "install", "--force", "--with", CAM,
-                              "dusty @ git+https://example.org/dusty@main"]]
-    assert "dusty cam --help" in capsys.readouterr().out
+                              "bdusty @ git+https://example.org/bdusty@main"]]
+    assert "bdusty cam --help" in capsys.readouterr().out
 
 
 def test_with_yes_and_no_uv(no_subprocess, monkeypatch, capsys):

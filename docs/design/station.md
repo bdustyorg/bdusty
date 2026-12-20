@@ -1,12 +1,12 @@
 # The base station (owner: T2)
 
-This page covers `dusty.station`, the MeshCore radio adapter and the `dusty station`,
-`dusty hub` and `dusty watch` commands. It is written for T4 (the simulator), which
+This page covers `bdusty.station`, the MeshCore radio adapter and the `bdusty station`,
+`bdusty hub` and `bdusty watch` commands. It is written for T4 (the simulator), which
 runs the same `StationCore` on a virtual clock, and for anyone changing the station.
 The rules come from PLAN §3.5–3.7 and `docs/design/interfaces.md` §11.
 
 ```
-src/dusty/station/
+src/bdusty/station/
   core.py      StationCore: the policy. Pure, clock-injected, synchronous.
   actions.py   Publish, Transmit, RequestReadings: what the core asks for.
   limits.py    TokenBucket, AirtimeWindow.
@@ -15,22 +15,22 @@ src/dusty/station/
   runner.py    Station: wires the core to a Radio and a Bus on real time; LocalBus.
   state.py     the state file that `station status` and `hub status` read.
   admin.py     config edits, serial listing, systemd unit text, status reports.
-src/dusty/radio/meshcore.py   MeshcoreRadio: the Radio interface over meshcore 2.3.8.
-src/dusty/commands/{station,hub,watch}.py
+src/bdusty/radio/meshcore.py   MeshcoreRadio: the Radio interface over meshcore 2.3.8.
+src/bdusty/commands/{station,hub,watch}.py
 tests/station/                unit, runner, adapter, CLI and integration tests
 ```
 
 ## 1. StationCore
 
 ```python
-from dusty.station import StationCore, MemoryStore, Publish, Transmit, RequestReadings
+from bdusty.station import StationCore, MemoryStore, Publish, Transmit, RequestReadings
 
 core = StationCore(cfg, radio_info, now_fn, store=MemoryStore(), rng=random.Random(seed))
 ```
 
 | Argument | Meaning |
 |---|---|
-| `config` | a validated `dusty.config.StationConfig` |
+| `config` | a validated `bdusty.config.StationConfig` |
 | `radio_info` | the radio's `RadioInfo`, or `None` until the radio is up (then call `on_radio(True, info)`) |
 | `now_fn` | `() -> float`, unix seconds. The core never reads the wall clock. |
 | `store` | a `TxStore` (default `MemoryStore()`); the core restores its limits from it at start |
@@ -39,7 +39,7 @@ core = StationCore(cfg, radio_info, now_fn, store=MemoryStore(), rng=random.Rand
 | `on_drop` | `(Drop) -> None`, called for every dropped message (also a settable attribute, for a core a runner built) |
 
 The core does no I/O, starts no tasks and does not sleep. The one exception is logging
-to the `dusty.station` logger (INFO for transmissions and radio changes, DEBUG for
+to the `bdusty.station` logger (INFO for transmissions and radio changes, DEBUG for
 each drop). Every method returns a list of actions, which the caller carries out in
 order.
 
@@ -160,7 +160,7 @@ airtime_s, tx_jitter_s)` (2–3 s with the defaults).
 **Transmit slots.** Two base stations on one mesh get the same downlink at about the
 same moment. The overlap rule below lets the later one drop its copy, but only if it
 has heard the earlier one's line before its own wait ends, so their transmit times
-must differ by more than one line's airtime. `transmit_slot` (`dusty.station`)
+must differ by more than one line's airtime. `transmit_slot` (`bdusty.station`)
 therefore cuts the `tx_jitter_s` window into slots:
 
 * the spacing is at least `airtime_s + SLOT_MARGIN_S` (0.25 s, for the air delay, the
@@ -300,7 +300,7 @@ await station.run(stop_event)                    # or: await station.stop()
 ## 7. MeshcoreRadio
 
 `MeshcoreRadio(serial_port, baudrate=115200, clock=time.time, mc=None, mc_factory=None)`
-implements `dusty.radio.base.Radio`. Importing `dusty.radio` or `dusty.station` does
+implements `bdusty.radio.base.Radio`. Importing `bdusty.radio` or `bdusty.station` does
 not import meshcore. The port opens only in `start()`, through
 `MeshCore.create_serial(port, baudrate=..., auto_reconnect=True,
 max_reconnect_attempts=RECONNECT_ATTEMPTS)`. Tests pass `mc=` (a fake), and
@@ -351,14 +351,14 @@ with a fake `MeshCore` object.
 
 | Command | What it does |
 |---|---|
-| `dusty station init [--network N] [--port P] [--view CH]... [--fake F] [--config C] [--force]` | Writes or updates `station.toml` (mode 0600, directory 0700) and notes on stderr that the network name is public. It lists serial devices by **name only** (`/dev/serial/by-id`; the hidden `--serial-dir` points tests at a temp dir) and never picks one by itself: on a terminal it asks, otherwise it prints the names and asks for `--port`. |
-| `dusty station run [--config C] [--fake F]` | Runs until SIGINT/SIGTERM. `--fake` is decided before `MeshcoreRadio` is even imported. With a hub it needs `DUSTY_HUB_SECRET` and logs in as the network name. |
-| `dusty station status [--config C] [--json]` | Reads the state file and the database, never the radio or the broker. Exits 1 if there is no state yet. |
-| `dusty station install-service [--config C] [--output PATH]` | Prints a systemd user unit, or writes it to `PATH`. It refuses to write inside `~/.config/systemd` and never runs systemctl: it prints the commands instead. |
-| `dusty hub join TOKEN [--channel dusty] [--bridge friends] [--allow-public] [--receive-only] [--transport tcp\|websockets] [--no-tls] [--ca-file F]` | Parses `dusty1:<host>[:<port>]:<network>:<secret>`. The secret goes to `secrets.env` (0600) and is never echoed. `[hub]`, the network and one `[[bridge]]` go to `station.toml`. `Public` is refused without `--allow-public`. A `[[view]]` on the same channel becomes the bridge. |
-| `dusty hub leave` | Deletes the secret and empties `[hub]`; the bridges stay. |
-| `dusty hub status [--json]` | The hub part of the state file: connection, limits, counters, drops, notices. |
-| `dusty watch [--host H] [--port P] [--transport T] [--no-tls] [--ca-file F] [--network N] [--json]` | The `viewer` login (password from `DUSTY_VIEWER_PASSWORD` or a prompt). Pretty-prints status, bridged, view and sensor messages, or one JSON object per line. |
+| `bdusty station init [--network N] [--port P] [--view CH]... [--fake F] [--config C] [--force]` | Writes or updates `station.toml` (mode 0600, directory 0700) and notes on stderr that the network name is public. It lists serial devices by **name only** (`/dev/serial/by-id`; the hidden `--serial-dir` points tests at a temp dir) and never picks one by itself: on a terminal it asks, otherwise it prints the names and asks for `--port`. |
+| `bdusty station run [--config C] [--fake F]` | Runs until SIGINT/SIGTERM. `--fake` is decided before `MeshcoreRadio` is even imported. With a hub it needs `BDUSTY_HUB_SECRET` and logs in as the network name. |
+| `bdusty station status [--config C] [--json]` | Reads the state file and the database, never the radio or the broker. Exits 1 if there is no state yet. |
+| `bdusty station install-service [--config C] [--output PATH]` | Prints a systemd user unit, or writes it to `PATH`. It refuses to write inside `~/.config/systemd` and never runs systemctl: it prints the commands instead. |
+| `bdusty hub join TOKEN [--channel bdusty] [--bridge friends] [--allow-public] [--receive-only] [--transport tcp\|websockets] [--no-tls] [--ca-file F]` | Parses `bdusty1:<host>[:<port>]:<network>:<secret>`. The secret goes to `secrets.env` (0600) and is never echoed. `[hub]`, the network and one `[[bridge]]` go to `station.toml`. `Public` is refused without `--allow-public`. A `[[view]]` on the same channel becomes the bridge. |
+| `bdusty hub leave` | Deletes the secret and empties `[hub]`; the bridges stay. |
+| `bdusty hub status [--json]` | The hub part of the state file: connection, limits, counters, drops, notices. |
+| `bdusty watch [--host H] [--port P] [--transport T] [--no-tls] [--ca-file F] [--network N] [--json]` | The `viewer` login (password from `BDUSTY_VIEWER_PASSWORD` or a prompt). Pretty-prints status, bridged, view and sensor messages, or one JSON object per line. |
 
 ## 9. Deviations from the brief, and open questions
 
@@ -372,7 +372,7 @@ with a fake `MeshCore` object.
    transmit every relayed line.
 3. **Limits survive restarts** (the store is replayed). Without that, a crash loop
    would give a fresh burst of 4 on every start.
-4. **Defaults for `hub join`**: bridge `friends`, channel `dusty`. Extra flags:
+4. **Defaults for `hub join`**: bridge `friends`, channel `bdusty`. Extra flags:
    `--bridge`, `--receive-only`, `--ca-file`, and `--json` on the status commands.
 5. `[hub] transmit = false` still subscribes to downlinks, and counts each one as
    `transmit_off`, so `hub status` shows what would have been sent.

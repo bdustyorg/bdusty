@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from dusty import topics, wire
-from dusty.radio.base import SendResult, TelemetryReading
-from dusty.station import Publish, RequestReadings
+from bdusty import topics, wire
+from bdusty.radio.base import SendResult, TelemetryReading
+from bdusty.station import Publish, RequestReadings
 from station.kit import DOWN, INFO, T0, drain, env, heard, make_cfg, make_core, publishes, transmits
 
 
@@ -20,7 +20,7 @@ def test_bridged_channel_publishes_an_envelope(clock):
     core = make_core(clock)
     p = only(core.on_heard(heard(sender="Bob", text="at the trailhead", ts=T0 - 10, path_len=2)))
     assert isinstance(p, Publish)
-    assert p.topic == "dusty/v1/up/alpha/bridge/friends" and p.qos == 1 and not p.retain
+    assert p.topic == "bdusty/v1/up/alpha/bridge/friends" and p.qos == 1 and not p.retain
     e = wire.from_json(p.payload)            # verifies id and ckey
     assert (e.origin, e.bridge, e.sender, e.text, e.sent_at, e.heard_at, e.hops) == \
         ("alpha", "friends", "Bob", "at the trailhead", int(T0 - 10), int(T0), 2)
@@ -29,13 +29,13 @@ def test_bridged_channel_publishes_an_envelope(clock):
 
 def test_bridge_channel_name_matches_case_insensitively_and_ignores_hash(clock):
     core = make_core(clock)
-    assert publishes(core.on_heard(heard(channel="#Dusty")), "dusty/v1/up/alpha/bridge/")
+    assert publishes(core.on_heard(heard(channel="#Bdusty")), "bdusty/v1/up/alpha/bridge/")
 
 
 def test_view_channel_publishes_view_message(clock):
     core = make_core(clock)
     p = only(core.on_heard(heard(channel="Family", sender="Ann", text="hi", ts=0, path_len=None)))
-    assert p.topic == "dusty/v1/up/alpha/chan/family"
+    assert p.topic == "bdusty/v1/up/alpha/chan/family"
     v = wire.ViewMessage.from_json(p.payload)
     assert (v.origin, v.channel, v.sender, v.text, v.sent_at, v.hops) == ("alpha", "Family", "Ann", "hi", 0, 0)
 
@@ -56,7 +56,7 @@ def test_marker_needs_the_exact_form(clock):
     core = make_core(clock)
     # capitals, no space, or a space inside the brackets are not the marker
     for text in ("[Bravo] hi", "[bravo]hi", "[two words] hi"):
-        assert publishes(core.on_heard(heard(text=text)), "dusty/v1/up/alpha/bridge/")
+        assert publishes(core.on_heard(heard(text=text)), "bdusty/v1/up/alpha/bridge/")
 
 
 def test_own_name_guard(clock):
@@ -117,7 +117,7 @@ def test_lru_default_is_1000(clock):
 def test_camera_lines_are_view_only_never_bridged(clock):
     core = make_core(clock)
     p = only(core.on_heard(heard(sender="Cam1", text="det animal 0.87 x=41 y=22 seq=118")))
-    assert p.topic == "dusty/v1/up/alpha/chan/dusty"
+    assert p.topic == "bdusty/v1/up/alpha/chan/bdusty"
     assert wire.ViewMessage.from_json(p.payload).text.startswith("det animal")
     assert core.counters["camera_line"] == 1 and core.counters["up_bridge"] == 0
 
@@ -126,7 +126,7 @@ def test_camera_lines_are_view_only_never_bridged(clock):
                                   "night 1 lum=9"])
 def test_every_lines_toml_uplink_pattern_is_kept_off_the_bridge(clock, text):
     core = make_core(clock)
-    assert only(core.on_heard(heard(text=text))).topic.startswith("dusty/v1/up/alpha/chan/")
+    assert only(core.on_heard(heard(text=text))).topic.startswith("bdusty/v1/up/alpha/chan/")
 
 
 def test_empty_text_is_invalid_not_published(clock):
@@ -147,9 +147,9 @@ def test_never_publishes_outside_its_own_network(clock):
     actions = core.on_connected() + core.on_heard(heard()) + core.on_heard(heard(channel="Family"))
     assert all(topics.station_may_publish("alpha", a.topic) for a in actions)
     with pytest.raises(RuntimeError):
-        core._publish("dusty/v1/up/bravo/bridge/friends", b"{}")
+        core._publish("bdusty/v1/up/bravo/bridge/friends", b"{}")
     with pytest.raises(RuntimeError):
-        core._publish("dusty/v1/down/alpha/bridge/friends", b"{}")
+        core._publish("bdusty/v1/down/alpha/bridge/friends", b"{}")
 
 
 # --- sensors (ported from the old gateway tests) -----------------------------------
@@ -171,7 +171,7 @@ def test_readings_are_published_and_a_silent_sensor_publishes_nothing(clock):
     r = TelemetryReading("GardenSensor", [{"channel": 1, "type": "temperature", "value": 21.5},
                                           {"not": "a reading"}], clock())
     p = only(core.on_readings("GardenSensor", r))
-    assert p.topic == "dusty/v1/up/alpha/sensor/gardensensor"
+    assert p.topic == "bdusty/v1/up/alpha/sensor/gardensensor"
     m = json.loads(p.payload)
     assert m["readings"] == [{"channel": 1, "type": "temperature", "value": 21.5}]
     assert core.counters["sensor_silent"] == 1
@@ -201,7 +201,7 @@ def test_direct_messages_have_no_way_in():
     them; the MeshCore adapter never subscribes to CONTACT_MSG_RECV."""
     import inspect
 
-    from dusty.radio import meshcore as adapter
-    from dusty.station import core
+    from bdusty.radio import meshcore as adapter
+    from bdusty.station import core
     assert "CONTACT_MSG_RECV" not in inspect.getsource(adapter).split('"""', 2)[2]
     assert not [n for n in dir(core.StationCore) if "direct" in n.lower()]

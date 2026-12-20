@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 
 import pytest
-from dusty.station import MemoryStore, SqliteStore, TxRecord, TxStore
-from dusty.station.store import read_recent
+from bdusty.station import MemoryStore, SqliteStore, TxRecord, TxStore
+from bdusty.station.store import read_recent
 from station.kit import DOWN, T0, drain, env, make_core, transmits
 
 

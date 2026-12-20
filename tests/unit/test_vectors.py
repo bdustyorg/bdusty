@@ -1,4 +1,4 @@
-"""Replay contracts/vectors/relay_*.json against dusty's code (PLAN §5.1 "contract vectors")."""
+"""Replay contracts/vectors/relay_*.json against bdusty's code (PLAN §5.1 "contract vectors")."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 import pytest
-from dusty import contracts_dir, topics, wire
+from bdusty import contracts_dir, topics, wire
 
 VEC = contracts_dir() / "vectors"
 

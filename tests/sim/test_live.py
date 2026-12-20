@@ -1,4 +1,4 @@
-"""`dusty sim up|say|down` without a container (owner: T4).
+"""`bdusty sim up|say|down` without a container (owner: T4).
 
 ``LiveSim`` runs the real ``Station`` runner on real time against an
 ``InMemoryBroker`` with the reference ACL; the control socket is real.
@@ -19,22 +19,22 @@ import time
 from pathlib import Path
 
 import pytest
-from dusty import cli, config, contracts_dir, wire
-from dusty.bus import InMemoryBroker
-from dusty.commands import sim as simcmd
-from dusty.sim import control
-from dusty.sim.live import LiveSim, mesh_channels
+from bdusty import cli, config, contracts_dir, wire
+from bdusty.bus import InMemoryBroker
+from bdusty.commands import sim as simcmd
+from bdusty.sim import control
+from bdusty.sim.live import LiveSim, mesh_channels
 
 USERS = {"bravo": "pw-bravo", "relay": "pw-relay"}
-DOWN = "dusty/v1/down/bravo/bridge/friends"
+DOWN = "bdusty/v1/down/bravo/bridge/friends"
 FAST_STATION = {"health_every_s": 0.05, "max_idle_s": 0.05}
 
 
 @pytest.fixture
 def short_state(monkeypatch):
-    """A short DUSTY_STATE_DIR: AF_UNIX paths are limited to about 107 bytes."""
+    """A short BDUSTY_STATE_DIR: AF_UNIX paths are limited to about 107 bytes."""
     d = tempfile.mkdtemp(prefix="ds-")
-    monkeypatch.setenv("DUSTY_STATE_DIR", d)
+    monkeypatch.setenv("BDUSTY_STATE_DIR", d)
     yield Path(d)
     shutil.rmtree(d, ignore_errors=True)
 
@@ -43,7 +43,7 @@ def make_cfg(**limits):
     return config.from_dict({
         "network": "bravo",
         "hub": {"host": "127.0.0.1", "port": 18883, "transport": "tcp", "tls": False},
-        "bridge": [{"name": "friends", "channel": "dusty"}],
+        "bridge": [{"name": "friends", "channel": "bdusty"}],
         "limits": {"tx_delay_s": 0.0, "tx_jitter_s": 0.0, **limits},
     })
 
@@ -65,7 +65,7 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
     broker = InMemoryBroker(acl=contracts_dir() / "relay" / "acl", users=USERS)
     hub = broker.client("relay", "relay", USERS["relay"])
     inbox = []
-    hub.subscribe("dusty/v1/#", inbox.append)
+    hub.subscribe("bdusty/v1/#", inbox.append)
     assert hub.connect()
     bus = broker.client("bravo", "bravo", USERS["bravo"])
     sock = control.socket_path("bravo")
@@ -82,8 +82,8 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
         assert (await ask(sock, cmd="ping"))["network"] == "bravo"
 
         ans = await ask(sock, cmd="say", text="hello from bravo", sender="Bob")
-        assert ans["ok"] and ans["channel"] == "dusty" and ans["airtime_s"] > 0
-        assert await until(lambda: any(m.topic == "dusty/v1/up/bravo/bridge/friends" for m in inbox))
+        assert ans["ok"] and ans["channel"] == "bdusty" and ans["airtime_s"] > 0
+        assert await until(lambda: any(m.topic == "bdusty/v1/up/bravo/bridge/friends" for m in inbox))
         seen["up"] = wire.from_json(next(m.payload for m in inbox if "/up/bravo/bridge/" in m.topic))
 
         now = int(time.time())
@@ -92,7 +92,7 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
         assert await until(lambda: sim.radio.sent and sim.users["Bob"].heard)
         # drops, notices and local channels come from the core's hooks, not its counters
         hub.publish(DOWN, env.to_bytes(), qos=1)                        # a redelivery
-        hub.publish("dusty/v1/notice/bravo", wire.Notice("overlap", now, other="charlie").to_bytes())
+        hub.publish("bdusty/v1/notice/bravo", wire.Notice("overlap", now, other="charlie").to_bytes())
         assert (await ask(sock, cmd="say", text="dinner at six", sender="Bob", channel="Family"))["ok"]
         assert await until(lambda: any("stays in bravo" in x for x in lines)
                            and any("drops" in x for x in lines) and any("notice" in x for x in lines))
@@ -116,12 +116,12 @@ def test_live_sim_say_uplink_downlink_status_and_stop(short_state):
     assert st["heard"]["Bob"] == ["BaseStation: [alpha] Ann: hi bravo"]
     assert st["counters"]["transmitted"] == 1 and st["bus_connected"] is True
     assert not sock.exists()                                       # removed on the way out
-    assert json.loads(broker.retained["dusty/v1/status/bravo"])["state"] == "offline"
+    assert json.loads(broker.retained["bdusty/v1/status/bravo"])["state"] == "offline"
     assert not broker.denied
     text = "\n".join(lines)
-    assert 'Bob on #dusty: "hello from bravo"' in text
+    assert 'Bob on #bdusty: "hello from bravo"' in text
     assert "station bravo sends it to the hub (bridge friends)" in text
-    assert 'station bravo transmits on #dusty: "[alpha] Ann: hi bravo"' in text
+    assert 'station bravo transmits on #bdusty: "[alpha] Ann: hi bravo"' in text
     assert 'station bravo drops "Ann: hi bravo": already sent or queued (duplicate)' in text
     assert "station bravo gets a hub notice: overlap with charlie" in text
     assert "stays in bravo: #Family is not a bridged channel" in text
@@ -161,15 +161,15 @@ def test_stale_socket_is_replaced_and_removed_by_down(short_state, capsys):
 def test_say_and_down_with_nothing_running(short_state, capsys):
     assert cli.main(["sim", "say", "bravo", "hello"]) == 1
     err = capsys.readouterr().err
-    assert "no simulated mesh bravo is running here" in err and "dusty sim up --network bravo" in err
+    assert "no simulated mesh bravo is running here" in err and "bdusty sim up --network bravo" in err
     assert cli.main(["sim", "down"]) == 0
-    assert "No `dusty sim up` is running here." in capsys.readouterr().out
+    assert "No `bdusty sim up` is running here." in capsys.readouterr().out
     assert cli.main(["sim", "down", "--network", "bravo"]) == 1
 
 
 def test_socket_path_too_long_is_a_clear_error(monkeypatch, tmp_path):
-    monkeypatch.setenv("DUSTY_STATE_DIR", str(tmp_path / ("x" * 120)))
-    with pytest.raises(control.ControlError, match="DUSTY_STATE_DIR"):
+    monkeypatch.setenv("BDUSTY_STATE_DIR", str(tmp_path / ("x" * 120)))
+    with pytest.raises(control.ControlError, match="BDUSTY_STATE_DIR"):
         control.check_socket_path(control.socket_path("bravo"))
 
 
@@ -182,7 +182,7 @@ SECRET = "s3cret-token-value-0123456789"
 
 
 def test_resolve_up_from_a_join_token_flags_or_the_environment():
-    r = simcmd.resolve_up(args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}"), {})
+    r = simcmd.resolve_up(args(token=f"bdusty1:127.0.0.1:18883:bravo:{SECRET}"), {})
     assert r == {"network": "bravo", "host": "127.0.0.1", "port": 18883, "secret": SECRET}
     r = simcmd.resolve_up(args(network="bravo", hub="127.0.0.1:18883"), {simcmd.TOKEN_ENV: "pw"})
     assert r == {"network": "bravo", "host": "127.0.0.1", "port": 18883, "secret": "pw"}
@@ -193,9 +193,9 @@ def test_resolve_up_from_a_join_token_flags_or_the_environment():
                      (args(token="pw", network="bravo"), "--hub"),
                      (args(token="pw", network="relay", hub="h:1"), "network"),
                      (args(token="pw", network="bravo", hub="h:99999"), "port"),
-                     (args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}", network="alpha"), "match"),
-                     (args(token=f"dusty1:127.0.0.1:18883:bravo:{SECRET}", hub="10.0.0.1:1"), "match"),
-                     (args(token="dusty1:broken"), "token")):
+                     (args(token=f"bdusty1:127.0.0.1:18883:bravo:{SECRET}", network="alpha"), "match"),
+                     (args(token=f"bdusty1:127.0.0.1:18883:bravo:{SECRET}", hub="10.0.0.1:1"), "match"),
+                     (args(token="bdusty1:broken"), "token")):
         with pytest.raises(ValueError, match=why) as e:
             simcmd.resolve_up(bad, {})
         assert SECRET not in str(e.value)
@@ -203,17 +203,17 @@ def test_resolve_up_from_a_join_token_flags_or_the_environment():
 
 def test_sim_up_without_a_token_is_a_usage_error(short_state, capsys):
     assert cli.main(["sim", "up", "--network", "bravo", "--hub", "127.0.0.1:18883"]) == 2
-    assert "DUSTY_SIM_TOKEN" in capsys.readouterr().err
+    assert "BDUSTY_SIM_TOKEN" in capsys.readouterr().err
 
 
 def test_mesh_channels_include_the_bridge_and_one_local_channel():
-    assert mesh_channels(make_cfg()) == ["Public", "dusty", "Family"]
+    assert mesh_channels(make_cfg()) == ["Public", "bdusty", "Family"]
     cfg = config.from_dict({"network": "bravo", "bridge": [{"name": "friends", "channel": "#Family"}]})
     assert mesh_channels(cfg) == ["Public", "#Family"]
 
 
 def test_control_socket_path_rejects_traversal():
-    from dusty.sim import control
+    from bdusty.sim import control
 
     with pytest.raises(control.ControlError):
         control.socket_path("../../tmp/evil")

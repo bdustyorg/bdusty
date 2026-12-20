@@ -10,18 +10,18 @@ import asyncio
 import random
 import time
 
-from dusty import config, wire
-from dusty.radio.base import ChannelMessage, RadioInfo
+from bdusty import config, wire
+from bdusty.radio.base import ChannelMessage, RadioInfo
 
 T0 = 1765100000.0
 INFO = RadioInfo(name="BaseStation", freq=910.525, bw=62.5, sf=7, cr=5, tx_power=22, firmware="test")
 SF12 = RadioInfo(name="BaseStation", freq=910.525, bw=62.5, sf=12, cr=5, tx_power=22, firmware="test")
-DOWN = "dusty/v1/down/alpha/bridge/friends"
-NOTICE = "dusty/v1/notice/alpha"
+DOWN = "bdusty/v1/down/alpha/bridge/friends"
+NOTICE = "bdusty/v1/notice/alpha"
 
 BASE = {
     "network": "alpha",
-    "bridge": [{"name": "friends", "channel": "dusty"}],
+    "bridge": [{"name": "friends", "channel": "bdusty"}],
     "view": [{"channel": "Family"}],
     "sensor": [{"name": "GardenSensor", "every_minutes": 30}],
 }
@@ -54,14 +54,14 @@ def make_cfg(limits: dict | None = None, hub: dict | None = None, **top) -> conf
 
 
 def make_core(clock, cfg=None, info=INFO, store=None, seed=0, **limits):
-    from dusty.station import MemoryStore, StationCore
+    from bdusty.station import MemoryStore, StationCore
 
     cfg = cfg or make_cfg(limits=limits or None)
     return StationCore(cfg, info, clock, store=store if store is not None else MemoryStore(),
                        rng=random.Random(seed))
 
 
-def heard(channel="dusty", sender="Bob", text="hello", ts=T0 - 5, at=T0, path_len=1, idx=1):
+def heard(channel="bdusty", sender="Bob", text="hello", ts=T0 - 5, at=T0, path_len=1, idx=1):
     return ChannelMessage(channel_idx=idx, channel_name=channel, sender=sender, text=text,
                           sender_timestamp=int(ts), path_len=path_len, heard_at=at)
 
@@ -89,12 +89,12 @@ def drain(core, clock, until: float):
 
 
 def transmits(actions):
-    from dusty.station import Transmit
+    from bdusty.station import Transmit
     return [a for a in actions if isinstance(a, Transmit)]
 
 
 def publishes(actions, prefix=""):
-    from dusty.station import Publish
+    from bdusty.station import Publish
     return [a for a in actions if isinstance(a, Publish) and a.topic.startswith(prefix)]
 
 
