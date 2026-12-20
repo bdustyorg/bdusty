@@ -14,7 +14,7 @@ Internet may use.
 Linux (including Raspberry Pi OS 64-bit) or macOS; on Windows, use WSL:
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/owlmoshpit/dusty/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/bdustyorg/dusty/main/install.sh | sh
 ```
 
 The installer adds [uv](https://docs.astral.sh/uv/) if you don't have it, then runs
@@ -68,10 +68,10 @@ by `site/build.py`; `dusty guide <page>` prints the same pages in a terminal.
 
 | Repository | What |
 |---|---|
-| [dusty](https://github.com/owlmoshpit/dusty) (this one) | the `dusty` CLI, board catalog and firmware lock, base station, hub client, wire contracts, simulator, guide and website, installer |
-| [dusty-cam](https://github.com/owlmoshpit/dusty-cam) | wildlife and trail cameras: firmware, phone app, camera contracts, the `dusty cam` plugin, an experimental camera hub |
-| [dusty-hardware](https://github.com/owlmoshpit/dusty-hardware) | CAD and PCB sources for the cameras, including a LoRa hat |
-| [dusty-skywatch](https://github.com/owlmoshpit/dusty-skywatch) | experimental: acoustic aircraft-locating sensor nodes on a custom LoRa link (not MeshCore) |
+| [dusty](https://github.com/bdustyorg/dusty) (this one) | the `dusty` CLI, board catalog and firmware lock, base station, hub client, wire contracts, simulator, guide and website, installer |
+| [dusty-cam](https://github.com/bdustyorg/dusty-cam) | wildlife and trail cameras: firmware, phone app, camera contracts, the `dusty cam` plugin, an experimental camera hub |
+| [dusty-hardware](https://github.com/bdustyorg/dusty-hardware) | CAD and PCB sources for the cameras, including a LoRa hat |
+| [dusty-skywatch](https://github.com/bdustyorg/dusty-skywatch) | experimental: acoustic aircraft-locating sensor nodes on a custom LoRa link (not MeshCore) |
 
 The hub service is run by the dusty project; its server code is not public. To join,
 ask the hub operator for a join token (see [the hub page](docs/guide/hub.md)).

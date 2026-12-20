@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install the dusty command:
-#   curl -LsSf https://raw.githubusercontent.com/owlmoshpit/dusty/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/bdustyorg/dusty/main/install.sh | sh
 # It installs uv (https://docs.astral.sh/uv/) with its official installer if uv is
 # missing, then runs `uv tool install`. No sudo; nothing outside your home directory.
 #   DUSTY_REF=v0.1.0   install that tag or branch instead of main
@@ -26,7 +26,7 @@ main() {
         *) say "warning: $arch is untested; a 64-bit system works best (Raspberry Pi OS 64-bit)" ;;
     esac
 
-    src=${DUSTY_SOURCE:-git+https://github.com/owlmoshpit/dusty@${DUSTY_REF:-main}}
+    src=${DUSTY_SOURCE:-git+https://github.com/bdustyorg/dusty@${DUSTY_REF:-main}}
     if [ -d "$src" ]; then src="file://$(cd "$src" && pwd)"; fi
     case "$src" in git+*)
         if [ "$os" = Darwin ]; then
@@ -53,7 +53,7 @@ main() {
 
     say "installing dusty from $src ($os $arch)"
     "$uv" tool install --force --reinstall-package dusty "dusty @ $src" ||
-        die "could not install dusty from $src (uv's reason is above). If you set DUSTY_REF, pick a tag or branch that exists: https://github.com/owlmoshpit/dusty/tags"
+        die "could not install dusty from $src (uv's reason is above). If you set DUSTY_REF, pick a tag or branch that exists: https://github.com/bdustyorg/dusty/tags"
 
     bin=$("$uv" tool dir --bin)
     dusty="dusty"

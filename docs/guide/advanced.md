@@ -50,7 +50,7 @@ network.
 
 ## Cameras
 
-`dusty add cam` installs the [`dusty-cam`](https://github.com/owlmoshpit/dusty-cam)
+`dusty add cam` installs the [`dusty-cam`](https://github.com/bdustyorg/dusty-cam)
 plugin (`dusty cam`) into this install; run it again after reinstalling dusty.
 Camera report lines on the mesh are never bridged to other meshes; the station
 publishes them read-only.

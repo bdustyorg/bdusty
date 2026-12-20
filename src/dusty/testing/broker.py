@@ -62,6 +62,11 @@ max_connections 50
 """
 
 
+# Not /usr/sbin/mosquitto itself: Ubuntu 26.04's AppArmor profile for that path also applies
+# inside containers, and blocks the config mount and every signal (reload, stop).
+RUN_BROKER = f"cp /usr/sbin/mosquitto /tmp/broker && exec /tmp/broker -c {CONFIG_MOUNT}/mosquitto.conf"
+
+
 class BrokerUnavailable(RuntimeError):
     """podman or the local image is missing; integration tests skip on this."""
 
@@ -253,7 +258,7 @@ def start_broker(
                "-p", f"127.0.0.1:{tcp}:{TCP_PORT_IN_CONTAINER}"]
         if ws is not None:
             cmd += ["-p", f"127.0.0.1:{ws}:{WS_PORT_IN_CONTAINER}"]
-        cmd += ["-v", f"{d}:{CONFIG_MOUNT}:Z", image]
+        cmd += ["-v", f"{d}:{CONFIG_MOUNT}:Z", image, "sh", "-c", RUN_BROKER]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             last_err = r.stderr
